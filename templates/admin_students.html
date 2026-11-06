@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerAI | Student Management</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-page">
+
+<div class="admin-page">
+    <header class="admin-page-header">
+        <div>
+            <p>CAREERAI ADMINISTRATION</p>
+            <h1>Registered Students 🎓</h1>
+            <span>Welcome, {{ student_name }}</span>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="hero-button">
+            ← Back to Dashboard
+        </a>
+    </header>
+
+    <section class="admin-student-summary">
+        <h2>{{ students|length }}</h2>
+        <p>Total Registered Students</p>
+    </section>
+
+    <section class="admin-table-card">
+        <h2>Student Records</h2>
+<div class="student-search">
+    <input
+        type="text"
+        id="studentSearch"
+        placeholder="🔍 Search by student name or email..."
+    >
+</div>
+
+        {% if students %}
+        <div class="admin-table-wrapper">
+            <table class="admin-student-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student Name</th>
+                        <th>Email Address</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ student.id }}</td>
+                        <td>{{ student.fullname }}</td>
+                        <td>{{ student.email }}</td>
+                        <td>
+                            <span class="role-label">
+                                {{ student.role|capitalize }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p>No students registered yet.</p>
+        {% endif %}
+    </section>
+</div>
+
+<script>
+    const searchInput = document.getElementById("studentSearch");
+
+    searchInput.addEventListener("input", function () {
+        const searchValue = this.value.toLowerCase();
+        const rows = document.querySelectorAll(
+            ".admin-student-table tbody tr"
+        );
+
+        rows.forEach(function (row) {
+            const studentName = row.cells[1].textContent.toLowerCase();
+            const studentEmail = row.cells[2].textContent.toLowerCase();
+
+            const matches =
+                studentName.includes(searchValue) ||
+                studentEmail.includes(searchValue);
+
+            row.style.display = matches ? "" : "none";
+        });
+    });
+</script>
+
+</body>
+</html>

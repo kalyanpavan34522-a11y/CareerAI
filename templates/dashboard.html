@@ -1,0 +1,247 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerAI | Home</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-page">
+
+    <div class="app-layout">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="sidebar-logo">
+                <span>🎓</span>
+                <h2>CareerAI</h2>
+            </div>
+
+            <p class="sidebar-label">MAIN MENU</p>
+
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('dashboard') }}" class="nav-link active">
+                    🏠 <span>Home</span>
+                </a>
+
+                <a href="{{ url_for('resume_builder') }}" class="nav-link">
+                    📄 <span>Resume Builder</span>
+                </a>
+
+                <a href="#resume-analyzer" class="nav-link">
+                    🔍 <span>Resume Analyzer</span>
+                </a>
+
+                <a href="#interview-prep" class="nav-link">
+                    🎯 <span>Interview Preparation</span>
+                </a>
+
+                <a href="#skill-gap" class="nav-link">
+                    💡 <span>Skill Gap Analyzer</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <a href="#profile" class="nav-link">
+                    👤 <span>My Profile</span>
+                </a>
+
+                <a href="{{ url_for('logout') }}" class="nav-link logout-link">
+                    🚪 <span>Logout</span>
+                </a>
+            </div>
+
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <p class="topbar-small">YOUR CAREER. YOUR FUTURE.</p>
+                    <h3>Student Dashboard</h3>
+                </div>
+
+                <div class="profile-info">
+                    <span class="profile-avatar">👤</span>
+                    <span>{{ student_name }}</span>
+                </div>
+            </header>
+
+            <!-- HERO SECTION -->
+            <section class="hero-section">
+
+                <div class="hero-text">
+                    <p class="hero-brand">WELCOME TO CAREERAI</p>
+
+                    <h1>
+                        Build Your Future
+                        With <span>CareerAI</span>
+                    </h1>
+
+                    <p class="hero-description">
+                        Create professional resumes, improve your skills,
+                        and prepare confidently for interviews.
+                    </p>
+
+                    <a href="#features" class="hero-button">
+                        Explore Features →
+                    </a>
+                </div>
+
+               <div class="hero-art">
+    <div class="hero-decoration decoration-one">✦</div>
+    <div class="hero-decoration decoration-two">✧</div>
+
+    <div class="student-illustration">
+        <div class="student-orbit"></div>
+        <div class="student-icon">👩🏻‍💻</div>
+        <div class="laptop-icon">💻</div>
+    </div>
+
+    <div class="dream-card">
+        <strong>Dream</strong>
+        <strong>Plan</strong>
+        <strong>Achieve ✨</strong>
+    </div>
+
+    <div class="career-badge">🎯</div>
+</div>
+
+            </section>
+
+            <!-- FEATURES -->
+            
+<!-- CAREER OVERVIEW -->
+<section class="career-overview">
+
+    <div class="overview-card">
+        <div class="overview-icon purple-icon">📄</div>
+        <div>
+            <p>YOUR RESUME</p>
+            <h3>Start Building</h3>
+            <span>Create your professional profile</span>
+        </div>
+    </div>
+
+    <div class="overview-card">
+        <div class="overview-icon pink-icon">🎯</div>
+        <div>
+            <p>INTERVIEW SKILLS</p>
+            <h3>Practice & Improve</h3>
+            <span>Prepare for your dream job</span>
+        </div>
+    </div>
+
+    <div class="overview-card">
+        <div class="overview-icon blue-icon">💡</div>
+        <div>
+            <p>YOUR SKILLS</p>
+            <h3>Discover More</h3>
+            <span>Explore skills for your career</span>
+        </div>
+    </div>
+
+</section>
+
+
+{% if is_admin %}
+<section class="admin-overview">
+
+    <div class="admin-heading">
+        <a href="{{ url_for('admin_students') }}" class="hero-button">
+    👨‍🎓 Manage Students →
+</a>
+        <div>
+            <span>ADMINISTRATOR PANEL</span>
+            <h2>Website Overview ⚡</h2>
+            <p>Welcome to your CareerAI management dashboard.</p>
+        </div>
+
+        <span class="admin-badge">👑 Creator Access</span>
+    </div>
+
+    <div class="admin-stat-grid">
+
+        <div class="admin-stat-card">
+            <div class="admin-stat-icon">👨‍🎓</div>
+            <p>Total Registered Students</p>
+            <h2>{{ total_students }}</h2>
+        </div>
+
+        <div class="admin-stat-card">
+            <div class="admin-stat-icon">🛡️</div>
+            <p>Website Role</p>
+            <h2>Administrator</h2>
+        </div>
+
+    </div>
+
+</section>
+{% endif %}
+
+
+
+<section class="features-section" id="features">
+
+    <div class="features-heading">
+        <p class="hero-brand">YOUR CAREER TOOLKIT</p>
+        <h2>Explore Your Career Tools ✨</h2>
+        <p class="section-subtitle">
+            Everything you need to become career ready.
+        </p>
+    </div>
+
+    <div class="dashboard-grid">
+
+        <!-- 1. Resume Builder -->
+        <article class="dashboard-card">
+            <div class="feature-icon">📄</div>
+            <h3>Resume Builder</h3>
+            <p>Create a professional resume for your dream job.</p>
+            <a href="{{ url_for('resume_builder') }}">Get Started →</a>
+        </article>
+
+        <!-- Resume Analyzer -->
+        <article class="dashboard-card" id="resume-analyzer">
+            <div class="feature-icon">🔍</div>
+            <h3>Resume Analyzer</h3>
+            <p>Analyze your resume and discover areas to improve.</p>
+            <a href="{{ url_for('resume_analyzer') }}">Get Started →</a>
+        </article>
+
+        <!-- 3. Interview Preparation -->
+        <article class="dashboard-card">
+            <div class="feature-icon">🎯</div>
+            <h3>Interview Preparation</h3>
+            <p>Practise questions and improve your confidence.</p>
+            <span class="feature-status">Coming Soon</span>
+        </article>
+
+        <!-- 4. Skill Gap Analyzer -->
+        <article class="dashboard-card">
+            <div class="feature-icon">💡</div>
+            <h3>Skill Gap Analyzer</h3>
+            <p>Discover skills to develop for your target role.</p>
+            <span class="feature-status">Coming Soon</span>
+        </article>
+
+    </div>
+</section>
+
+
+            <footer class="dashboard-footer">
+                © 2026 CareerAI. Your Skills. Your Resume. Your Future.
+            </footer>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

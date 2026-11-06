@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerAI | Resume Analyzer</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-page">
+
+    <main class="main-content">
+
+        <section class="features-section">
+            <div class="features-heading">
+                <p class="hero-brand">CAREERAI RESUME TOOLS</p>
+                <h2>AI Resume Analyzer 🔍</h2>
+                <p class="section-subtitle">
+                    Discover how well your resume matches your dream job.
+                </p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Upload Your Resume</h3>
+                <p>Choose your resume in PDF format.</p>
+
+                <form method="POST"
+                      action="{{ url_for('resume_analyzer') }}"
+                      enctype="multipart/form-data">
+
+                    <label for="resume">Your Resume (PDF)</label>
+                    <input
+                        type="file"
+                        id="resume"
+                        name="resume"
+                        accept=".pdf,application/pdf"
+                        required
+                    >
+
+                    <br><br>
+
+                    <label for="job_description">
+                        Job Description
+                    </label>
+
+                    <textarea
+                        id="job_description"
+                        name="job_description"
+                        rows="7"
+                        placeholder="Paste the job description here..."
+                        required
+                    ></textarea>
+
+                    <br><br>
+
+                    <button type="submit">
+                        Analyze My Resume →
+                    </button>
+
+                </form>
+                
+{% if analysis_done %}
+
+<div class="analysis-results">
+
+    <h2>📊 Resume Analysis Results</h2>
+
+    <div class="score-card">
+        <h3>Resume Match Score</h3>
+        <div class="match-score">{{ match_score }}%</div>
+        <p>Your resume keyword match score.</p>
+    </div>
+
+
+<!-- Resume Quality Analysis -->
+<div class="quality-section">
+
+    <h2>⭐ Resume Quality Analysis</h2>
+
+    <div class="quality-score">
+        <div class="quality-number">
+            {{ quality_score }}%
+        </div>
+        <p>Resume Completeness Score</p>
+    </div>
+
+<div class="quality-progress">
+    <div class="quality-progress-fill"
+             style="--quality-score: {{ quality_score }}%; width: var(--quality-score);">
+    </div>
+</div>
+
+    <div class="quality-checks">
+
+        {% for section, passed in quality_checks.items() %}
+
+            <div class="quality-item">
+
+                {% if passed %}
+                    <span class="quality-icon">✅</span>
+                {% else %}
+                    <span class="quality-icon">⚠️</span>
+                {% endif %}
+
+                <span>{{ section }}</span>
+
+                <strong>
+                    {% if passed %}
+                        Found
+                    {% else %}
+                        Missing
+                    {% endif %}
+                </strong>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+
+    <div class="keyword-results">
+
+        <div class="keyword-box">
+            <h3>✅ Matched Keywords</h3>
+            {% for word in matched_keywords %}
+                <span class="keyword-tag">{{ word }}</span>
+            {% else %}
+                <p>No matching keywords found.</p>
+            {% endfor %}
+        </div>
+
+        <div class="keyword-box">
+            <h3>💡 Missing Keywords</h3>
+            {% for word in missing_keywords %}
+                <span class="keyword-tag missing">{{ word }}</span>
+            {% else %}
+                <p>No missing keywords found.</p>
+            {% endfor %}
+        </div>
+
+    </div>
+</div>
+
+    </div>
+
+    <!-- Resume Improvement Suggestions -->
+    <div class="suggestions-section">
+
+        <h2>💡 Resume Improvement Suggestions</h2>
+
+        <p>Here are some ways you can improve your resume:</p>
+
+        <div class="suggestions-list">
+
+            {% for suggestion in suggestions %}
+
+                <div class="suggestion-card">
+                    <span>✨</span>
+                    <p>{{ suggestion }}</p>
+                </div>
+
+            {% endfor %}
+            <div class="report-actions">
+    <button type="button" onclick="window.print()">
+        📄 Print / Save Report as PDF
+    </button>
+</div>
+        </div>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+
+            </div>
+        </section>
+
+    </main>
+
+</body>
+</html>

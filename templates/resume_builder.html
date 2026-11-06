@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerAI | Resume Builder</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-page">
+
+    <div class="resume-builder-page">
+
+        <header class="dashboard-header">
+            <h2>CareerAI</h2>
+            <a href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+        </header>
+
+        <main class="resume-content">
+
+            <h1>Resume Builder 📄</h1>
+            <p>Create a professional resume for your dream career.</p>
+
+            <form id="resumeForm">
+
+                <section class="resume-section">
+                    <h2>Personal Information</h2>
+
+                    <input type="text" id="fullName"
+                           placeholder="Full Name" required>
+
+                    <input type="email" id="resumeEmail"
+                           placeholder="Email Address" required>
+
+                    <input type="tel" id="phone"
+                           placeholder="Phone Number">
+
+                    <input type="text" id="location"
+                           placeholder="City, State">
+
+                    <textarea id="summary"
+                        placeholder="Write a short professional summary"></textarea>
+                </section>
+
+                <section class="resume-section">
+                    <h2>Education</h2>
+
+                    <input type="text" id="college"
+                           placeholder="College / University">
+
+                    <input type="text" id="degree"
+                           placeholder="Degree / Course">
+
+                    <input type="text" id="graduation"
+                           placeholder="Graduation Year">
+                </section>
+
+                <section class="resume-section">
+                    <h2>Technical and Soft Skills</h2>
+
+                    <textarea id="skills"
+                        placeholder="Example: Python, C, HTML, Communication"></textarea>
+                </section>
+
+                <section class="resume-section">
+                    <h2>Projects</h2>
+
+                    <input type="text" id="projectTitle"
+                           placeholder="Project Name">
+
+                    <textarea id="projectDescription"
+                        placeholder="Describe your project and your contribution"></textarea>
+                </section>
+
+                <section class="resume-section">
+                    <h2>Experience / Internships</h2>
+
+                    <textarea id="experience"
+                        placeholder="Describe your experience, internship or relevant activities"></textarea>
+                </section>
+
+                <button type="submit" class="login-button">
+                    Generate Resume →
+                </button>
+
+            </form>
+
+            <section id="resumePreview" class="resume-preview"
+                     hidden>
+                <h2>Resume Preview</h2>
+                <div id="previewContent"></div>
+            </section>
+
+        </main>
+    </div>
+
+</body>
+</html>
