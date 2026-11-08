@@ -92,35 +92,39 @@
     </div>
 </div>
 
-    <div class="quality-checks">
+    
+<div class="quality-checks">
 
-        {% for section, passed in quality_checks.items() %}
+    {% for section, passed in quality_checks.items() %}
 
-            <div class="quality-item">
+        <div class="quality-item">
 
-                {% if passed %}
-                    <span class="quality-icon">✅</span>
-                {% else %}
-                    <span class="quality-icon">⚠️</span>
-                {% endif %}
-
+            <div class="quality-item-header">
                 <span>{{ section }}</span>
 
                 <strong>
                     {% if passed %}
-                        Found
+                        ✅ Found
                     {% else %}
-                        Missing
+                        ⚠️ Missing
                     {% endif %}
                 </strong>
-
             </div>
 
-        {% endfor %}
+            <div class="category-progress">
+                {% if passed %}
+                <div class="category-progress-fill completed" style="width: 100%;"></div>
+                {% else %}
+                <div class="category-progress-fill" style="width: 0%;"></div>
+                {% endif %}
+            </div>
 
-    </div>
+        </div>
+
+    {% endfor %}
 
 </div>
+
 
 
     <div class="keyword-results">

@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CareerAI | Mock Interview</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="dashboard-page">
+
+    <main class="main-content">
+
+        <section class="mock-interview-container">
+
+            <h1>Mock Interview</h1>
+
+            <p>
+                Practice your interview skills and prepare
+                yourself for real-world opportunities.
+            </p>
+
+            <div class="interview-setup">
+
+                <h2>Configure Your Interview</h2>
+
+                <form id="interviewSetupForm">
+
+                    <label for="category">
+                        Interview Category
+                    </label>
+
+                    <select id="category" name="category" required>
+                        <option value="">Select Category</option>
+                        <option value="HR">HR Interview</option>
+                        <option value="Technical">Technical Interview</option>
+                        <option value="Communication">Communication Interview</option>
+                    </select>
+
+                    <label for="difficulty">
+                        Difficulty Level
+                    </label>
+
+                    <select id="difficulty" name="difficulty" required>
+                        <option value="">Select Difficulty</option>
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                    </select>
+
+                    <label for="questionCount">
+                        Number of Questions
+                    </label>
+
+                    <select id="questionCount" name="questionCount">
+                        <option value="5">5 Questions</option>
+                        <option value="10">10 Questions</option>
+                    </select>
+
+                    <button type="submit">
+                        Start Interview
+                    </button>
+
+                </form>
+
+            </div>
+
+       
+            <div id="interviewArea" class="interview-area" style="display: none;">
+
+                <div class="interview-progress">
+                    <span id="questionNumber">Question 1</span>
+                    <span id="totalQuestions">5 Questions</span>
+                </div>
+
+                <div class="progress-track">
+                    <div id="progressBar"></div>
+                </div>
+
+                <h2 id="questionText">Your interview question will appear here.</h2>
+
+                <textarea
+                    id="answerText"
+                    rows="7"
+                    placeholder="Type your answer here..."
+                ></textarea>
+
+                <button type="button" id="nextQuestionBtn">
+                    Next Question
+                </button>
+
+            </div>
+
+            <div id="resultArea" class="interview-result" style="display: none;">
+                <h2>Interview Completed!</h2>
+                <p id="resultMessage"></p>
+                <button type="button" onclick="location.reload()">
+                    Start Another Interview
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        const questionBank = {
+            HR: {
+                Beginner: [
+                    "Tell me about yourself.",
+                    "What are your strengths?",
+                    "Why do you want to join our company?",
+                    "What are your career goals?",
+                    "How do you handle challenges?"
+                ],
+                Intermediate: [
+                    "Describe a difficult situation you handled.",
+                    "How do you manage your time?",
+                    "Tell me about a time you worked in a team.",
+                    "How do you respond to feedback?",
+                    "Why should we select you?"
+                ],
+                Advanced: [
+                    "How would you handle a disagreement with your manager?",
+                    "Describe a time you demonstrated leadership.",
+                    "How would you handle multiple urgent responsibilities?",
+                    "What would you do if a project failed?",
+                    "How do you adapt to workplace changes?"
+                ]
+            },
+
+            Technical: {
+                Beginner: [
+                    "What is programming?",
+                    "What is the difference between C and Python?",
+                    "What is a variable?",
+                    "What is a function?",
+                    "What is a database?"
+                ],
+                Intermediate: [
+                    "Explain object-oriented programming.",
+                    "What is the difference between a list and a tuple in Python?",
+                    "What is the difference between SQL and NoSQL?",
+                    "Explain the concept of an API.",
+                    "What is exception handling?"
+                ],
+                Advanced: [
+                    "Explain the time complexity of binary search.",
+                    "How would you design a scalable web application?",
+                    "What is database normalization?",
+                    "Explain REST API architecture.",
+                    "How would you troubleshoot a slow application?"
+                ]
+            },
+
+            Communication: {
+                Beginner: [
+                    "How would you introduce yourself to a new team?",
+                    "How do you explain an idea clearly?",
+                    "How do you listen actively?",
+                    "How do you communicate with classmates?",
+                    "What makes communication effective?"
+                ],
+                Intermediate: [
+                    "How would you explain a technical topic to a non-technical person?",
+                    "How do you handle misunderstandings?",
+                    "How do you present an idea confidently?",
+                    "How do you participate in group discussions?",
+                    "How do you respond to criticism?"
+                ],
+                Advanced: [
+                    "How would you convince a team to consider your proposal?",
+                    "How would you communicate during a project crisis?",
+                    "How do you handle conflicting opinions?",
+                    "How would you lead a difficult discussion?",
+                    "How do you adapt your communication to different audiences?"
+                ]
+            }
+        };
+
+        let questions = [];
+        let currentQuestion = 0;
+        let answers = [];
+
+        const setupForm = document.getElementById("interviewSetupForm");
+        const interviewArea = document.getElementById("interviewArea");
+        const resultArea = document.getElementById("resultArea");
+        const answerText = document.getElementById("answerText");
+
+        setupForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const category = document.getElementById("category").value;
+            const difficulty = document.getElementById("difficulty").value;
+            const count = Number(document.getElementById("questionCount").value);
+
+            if (!category || !difficulty) {
+                alert("Please select your interview category and difficulty.");
+                return;
+            }
+
+            questions = questionBank[category][difficulty].slice(0, count);
+            currentQuestion = 0;
+            answers = [];
+
+            document.querySelector(".interview-setup").style.display = "none";
+            interviewArea.style.display = "block";
+
+            showQuestion();
+        });
+
+        function showQuestion() {
+            document.getElementById("questionText").textContent =
+                questions[currentQuestion];
+
+            document.getElementById("questionNumber").textContent =
+                `Question ${currentQuestion + 1}`;
+
+            document.getElementById("totalQuestions").textContent =
+                `${questions.length} Questions`;
+
+            document.getElementById("progressBar").style.width =
+                `${((currentQuestion + 1) / questions.length) * 100}%`;
+
+            answerText.value = "";
+
+            document.getElementById("nextQuestionBtn").textContent =
+                currentQuestion === questions.length - 1
+                    ? "Finish Interview"
+                    : "Next Question";
+        }
+
+        document.getElementById("nextQuestionBtn").addEventListener("click", function() {
+            const answer = answerText.value.trim();
+
+            if (!answer) {
+                alert("Please type your answer before continuing.");
+                answerText.focus();
+                return;
+            }
+
+            answers.push(answer);
+
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                showQuestion();
+            } else {
+                finishInterview();
+            }
+        });
+
+        
+function finishInterview() {
+
+    document.getElementById("interviewQuestionArea").style.display = "none";
+    document.getElementById("interviewResult").style.display = "block";
+
+    let totalScore = 0;
+    let feedbackHTML = "";
+
+    interviewAnswers.forEach((answer, index) => {
+
+        const words = answer.trim().split(/\s+/).filter(Boolean);
+        const wordCount = words.length;
+
+        let score = 0;
+        let feedback = [];
+
+        if (wordCount >= 40) {
+            score += 40;
+        } else if (wordCount >= 20) {
+            score += 30;
+            feedback.push("Add more detail.");
+        } else if (wordCount >= 10) {
+            score += 20;
+            feedback.push("Expand your explanation.");
+        } else {
+            score += 10;
+            feedback.push("Write a more complete answer.");
+        }
+
+        const explanationWords = [
+            "because", "therefore", "example",
+            "experience", "result", "solution"
+        ];
+
+        const lowerAnswer = answer.toLowerCase();
+
+        const matchedWords = explanationWords.filter(word =>
+            lowerAnswer.includes(word)
+        );
+
+        score += Math.min(matchedWords.length * 10, 30);
+
+        if (matchedWords.length === 0) {
+            feedback.push("Include reasons or examples.");
+        }
+
+        if (/[.!?]/.test(answer)) {
+            score += 15;
+        } else {
+            feedback.push("Use complete sentences.");
+        }
+
+        if (wordCount >= 15 && words.some(word =>
+            ["first", "second", "finally", "also"].includes(word.toLowerCase())
+        )) {
+            score += 15;
+        } else {
+            feedback.push("Try organizing your ideas clearly.");
+        }
+
+        score = Math.min(score, 100);
+        totalScore += score;
+
+        if (feedback.length === 0) {
+            feedback.push("Good answer structure. Keep practising!");
+        }
+
+        feedbackHTML += `
+            <div class="answer-feedback-card">
+                <h4>Question ${index + 1}</h4>
+                <p><strong>Your answer:</strong></p>
+                <p>${escapeHTML(answer)}</p>
+                <div class="answer-score">${score}/100</div>
+                <p><strong>Suggestions:</strong></p>
+                <ul>
+                    ${feedback.map(item => `<li>${item}</li>`).join("")}
+                </ul>
+            </div>
+        `;
+    });
+
+    const averageScore = Math.round(totalScore / interviewAnswers.length);
+
+    let performance = "Keep practising!";
+
+    if (averageScore >= 80) {
+        performance = "Excellent practice performance!";
+    } else if (averageScore >= 60) {
+        performance = "Good progress! Keep improving.";
+    } else if (averageScore >= 40) {
+        performance = "You're making progress. Add more detail.";
+    }
+
+    document.getElementById("interviewResultText").innerHTML = `
+        <div class="performance-summary">
+            <h3>Overall Practice Score</h3>
+            <div class="performance-score">${averageScore}%</div>
+            <h3>${performance}</h3>
+            <p>Questions completed: ${interviewAnswers.length}</p>
+            <p>Scores reflect answer structure and completeness,
+            not factual correctness.</p>
+        </div>
+        <h3 class="feedback-heading">Detailed Answer Feedback</h3>
+        ${feedbackHTML}
+    `;
+}
+
+    </script>
+
+</body>
+</html>

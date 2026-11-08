@@ -8,8 +8,8 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+          <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-
 <body class="dashboard-page">
 
     <div class="app-layout">
@@ -37,29 +37,41 @@
                     🔍 <span>Resume Analyzer</span>
                 </a>
 
-                <a href="#interview-prep" class="nav-link">
-                    🎯 <span>Interview Preparation</span>
-                </a>
+               <a href="#" class="nav-link" onclick="showInterview(); return false;">
+    🎯 <span>Interview Preparation</span>
+</a>
 
-                <a href="#skill-gap" class="nav-link">
-                    💡 <span>Skill Gap Analyzer</span>
-                </a>
+                
+<a href="#" class="nav-link" onclick="showSkillGap(); return false;">
+    💡 <span>Skill Gap Analyzer</span>
+</a>
+
+<a href="{{ url_for('feedback') }}" class="nav-link">
+    ⭐ <span>Give Feedback</span>
+</a>
+
+<a href="{{ url_for('feedback_reviews') }}" class="nav-link">
+    💬 <span>Student Reviews</span>
+</a>
             </nav>
 
-            <div class="sidebar-bottom">
-                <a href="#profile" class="nav-link">
+                      <div class="sidebar-bottom">
+                <a href="#" class="nav-link"
+                   onclick="showProfile(); return false;">
                     👤 <span>My Profile</span>
                 </a>
 
-                <a href="{{ url_for('logout') }}" class="nav-link logout-link">
+                <a href="{{ url_for('logout') }}"
+                   class="nav-link logout-link">
                     🚪 <span>Logout</span>
                 </a>
             </div>
 
         </aside>
 
-        <!-- MAIN CONTENT -->
+        <!-- RIGHT SIDE CONTENT -->
         <main class="main-content">
+
 
             <header class="topbar">
                 <div>
@@ -215,25 +227,313 @@
             <a href="{{ url_for('resume_analyzer') }}">Get Started →</a>
         </article>
 
+        
         <!-- 3. Interview Preparation -->
-        <article class="dashboard-card">
-            <div class="feature-icon">🎯</div>
-            <h3>Interview Preparation</h3>
-            <p>Practise questions and improve your confidence.</p>
-            <span class="feature-status">Coming Soon</span>
-        </article>
+<article class="dashboard-card">
+    <div class="feature-icon">🎯</div>
+    <h3>Interview Preparation</h3>
+    <p>Practise questions and improve your confidence.</p>
+
+    <a href="#" onclick="showInterview(); return false;">
+        Start Mock Interview →
+    </a>
+</article>
 
         <!-- 4. Skill Gap Analyzer -->
-        <article class="dashboard-card">
-            <div class="feature-icon">💡</div>
-            <h3>Skill Gap Analyzer</h3>
-            <p>Discover skills to develop for your target role.</p>
-            <span class="feature-status">Coming Soon</span>
-        </article>
+        
+<article class="dashboard-card">
+    <div class="feature-icon">💡</div>
+
+    <h3>Skill Gap Analyzer</h3>
+
+    <p>Discover skills to develop for your target role.</p>
+
+    <a href="#" onclick="showSkillGap(); return false;">
+        Start Analyzing →
+    </a>
+</article>
+
 
     </div>
 </section>
 
+
+<!-- MOCK INTERVIEW SECTION -->
+<section id="interviewView" class="interview-dashboard" style="display: none;">
+
+    <div class="interview-heading">
+        <p class="hero-brand">CAREERAI PRACTICE STUDIO</p>
+        <h1>Mock Interview 🎯</h1>
+        <p>Build confidence by practising real-world interview questions.</p>
+    </div>
+
+    
+<div class="interview-history-section">
+
+    <div class="history-header">
+        <div>
+            <h2>My Interview History</h2>
+            <p>Review your previous mock interviews and track your progress.</p>
+        </div>
+
+        <button
+            type="button"
+            class="interview-start-btn"
+            onclick="loadInterviewHistory()">
+            View History →
+        </button>
+    </div>
+
+    <div id="interviewHistoryMessage"></div>
+
+    <div id="interviewHistoryList"></div>
+
+</div>
+
+    <!-- INTERVIEW SETUP -->
+    <div class="interview-setup-card" id="interviewSetup">
+
+        <h2>Configure Your Interview</h2>
+        <p>Choose your preferences to begin.</p>
+
+        <form id="interviewSetupForm">
+
+            <div class="interview-form-group">
+                <label for="category">Interview Category</label>
+                <select id="category" required>
+                    <option value="">Select Category</option>
+                    <option value="HR">HR Interview</option>
+                    <option value="Technical">Technical Interview</option>
+                    <option value="Communication">Communication Interview</option>
+                </select>
+            </div>
+
+            <div class="interview-form-group">
+                <label for="difficulty">Difficulty Level</label>
+                <select id="difficulty" required>
+                    <option value="">Select Difficulty</option>
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                </select>
+            </div>
+
+            <div class="interview-form-group">
+                <label for="questionCount">Number of Questions</label>
+                <select id="questionCount">
+                    <option value="5">5 Questions</option>
+                    <option value="10">10 Questions</option>
+                </select>
+            </div>
+            <div class="interview-form-group">
+    <label>Email Address</label>
+    <p>{{ session.get('student_email', 'Not available') }}</p>
+</div>
+            <button type="submit" class="interview-start-btn">
+                Start Interview →
+            </button>
+
+        </form>
+    </div>
+
+    <!-- QUESTION AREA -->
+    <div id="interviewQuestionArea" style="display: none;">
+
+        <div class="interview-setup-card">
+
+            <div class="interview-question-top">
+                <span id="questionNumber">Question 1</span>
+                <span id="questionTotal">5 Questions</span>
+            </div>
+
+            <div class="interview-progress">
+                <div id="interviewProgressBar"></div>
+            </div>
+
+            <h2 id="questionText">Your question appears here.</h2>
+
+            <label for="answerText">Your Answer</label>
+
+            <textarea
+                id="answerText"
+                rows="7"
+                placeholder="Type your answer here..."
+            ></textarea>
+
+            <button type="button" id="nextQuestionBtn"
+                    class="interview-start-btn">
+                Next Question →
+            </button>
+
+        </div>
+    </div>
+
+    <!-- RESULT AREA -->
+    <div id="interviewResult" class="interview-setup-card"
+         style="display: none;">
+
+        <h2>Interview Completed! 🎉</h2>
+
+        <p id="interviewResultText"></p>
+
+        <button type="button" class="interview-start-btn"
+                onclick="resetInterview()">
+            Start Another Interview
+        </button>
+
+    </div>
+</section>
+
+<!-- SKILL GAP ANALYZER -->
+<section id="skillGapView" class="interview-dashboard" style="display: none;">
+
+    <div class="interview-heading">
+        <p class="hero-brand">CAREERAI CAREER STUDIO</p>
+        <h1>Skill Gap Analyzer 💡</h1>
+        <p>Discover the skills you need to reach your dream career.</p>
+    </div>
+
+    <div class="interview-setup-card">
+
+        <h2>Build Your Career Roadmap</h2>
+        <p>Tell us about your target job role and current skills.</p>
+
+        <form id="skillGapForm">
+
+            <div class="interview-form-group">
+                <label for="targetRole">Target Job Role</label>
+                <select id="targetRole" required>
+                    <option value="">Choose your career</option>
+                    <option value="Python Developer">Python Developer</option>
+                    <option value="Web Developer">Web Developer</option>
+                    <option value="Data Analyst">Data Analyst</option>
+                    <option value="Java Developer">Java Developer</option>
+                    <option value="Full Stack Developer">Full Stack Developer</option>
+                    <option value="AI/ML Engineer">AI/ML Engineer</option>
+                </select>
+            </div>
+
+            <div class="interview-form-group">
+                <label for="currentSkills">Your Current Skills</label>
+                <textarea
+                    id="currentSkills"
+                    rows="5"
+                    placeholder="Example: Python, HTML, CSS, SQL..."
+                    required
+                ></textarea>
+            </div>
+
+            <button type="submit" class="interview-start-btn">
+                Analyze My Skills →
+            </button>
+
+        </form>
+    </div>
+
+    <div id="skillGapResults" style="display: none;">
+        <div class="interview-setup-card">
+            <h2>Your Skill Gap Report 📊</h2>
+            <div id="skillGapContent"></div>
+        </div>
+    </div>
+
+</section>
+<!-- MY PROFILE -->
+<section id="profileView" class="interview-dashboard"
+         style="display: none;">
+
+    <div class="interview-heading">
+        <p class="hero-brand">CAREERAI CAREER STUDIO</p>
+        <h1>My Profile 👤</h1>
+        <p>View your personal account information.</p>
+    </div>
+
+    <div class="interview-setup-card">
+
+        <h2>Personal Information</h2>
+
+        <div class="interview-form-group">
+            <label>Full Name</label>
+            <p>{{ session.get('student_name', 'Student') }}</p>
+        </div>
+
+        <div class="interview-form-group">
+            <label>Email Address</label>
+            <p>{{ session.get('student_email', 'Not available') }}</p>
+        </div>
+
+        <div class="interview-form-group">
+            <label>Account Role</label>
+            <p>{{ session.get('role', 'student')|title }}</p>
+        </div>
+
+        <div class="interview-form-group">
+            <label>Student ID</label>
+            <p>{{ session.get('student_id', 'Not available') }}</p>
+        </div>
+
+    </div>
+
+</section>
+
+<div class="analytics-section">
+
+    <div class="history-header">
+        <div>
+            <h2>My Performance Analytics 📊</h2>
+            <p>Track your mock interview progress.</p>
+        </div>
+
+        <button
+            type="button"
+            class="interview-start-btn"
+            onclick="loadInterviewAnalytics()">
+            View Analytics →
+        </button>
+    </div>
+
+    <div id="analyticsMessage"></div>
+
+    <div id="analyticsDashboard" style="display: none;">
+
+        <div class="analytics-cards">
+
+            <div class="analytics-card">
+                <h3>Total Interviews</h3>
+                <p id="totalInterviews">0</p>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Average Score</h3>
+                <p id="averageScore">0%</p>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Best Score</h3>
+                <p id="bestScore">0%</p>
+            </div>
+
+        </div>
+
+        <div class="analytics-panel">
+            <h3>Performance by Category</h3>
+            <div id="categoryAnalytics"></div>
+        </div>
+
+        <div class="analytics-panel">
+            <h3>Interview Score History</h3>
+            <div id="scoreHistory"></div>
+        </div>
+        
+<div class="analytics-panel">
+    <h3>Performance Improvement Graph 📈</h3>
+    <canvas id="interviewScoreChart"></canvas>
+</div>
+
+
+    </div>
+
+</div>
 
             <footer class="dashboard-footer">
                 © 2026 CareerAI. Your Skills. Your Resume. Your Future.
@@ -242,6 +542,933 @@
         </main>
 
     </div>
+
+
+<script>
+
+const questionBank = {
+    HR: {
+        Beginner: [
+            "Tell me about yourself.",
+            "What are your strengths?",
+            "Why do you want to join our company?",
+            "What are your career goals?",
+            "How do you handle challenges?"
+        ],
+        Intermediate: [
+            "Describe a difficult situation you handled.",
+            "How do you manage your time?",
+            "Tell me about a time you worked in a team.",
+            "How do you respond to feedback?",
+            "Why should we select you?"
+        ],
+        Advanced: [
+            "How would you handle a disagreement with your manager?",
+            "Describe a time you demonstrated leadership.",
+            "How would you handle multiple urgent responsibilities?",
+            "What would you do if a project failed?",
+            "How do you adapt to workplace changes?"
+        ]
+    },
+    Technical: {
+        Beginner: [
+            "What is programming?",
+            "What is the difference between C and Python?",
+            "What is a variable?",
+            "What is a function?",
+            "What is a database?"
+        ],
+        Intermediate: [
+            "Explain object-oriented programming.",
+            "What is the difference between a list and a tuple in Python?",
+            "What is the difference between SQL and NoSQL?",
+            "Explain the concept of an API.",
+            "What is exception handling?"
+        ],
+        Advanced: [
+            "Explain the time complexity of binary search.",
+            "How would you design a scalable web application?",
+            "What is database normalization?",
+            "Explain REST API architecture.",
+            "How would you troubleshoot a slow application?"
+        ]
+    },
+    Communication: {
+        Beginner: [
+            "How would you introduce yourself to a new team?",
+            "How do you explain an idea clearly?",
+            "How do you listen actively?",
+            "How do you communicate with classmates?",
+            "What makes communication effective?"
+        ],
+        Intermediate: [
+            "How would you explain a technical topic to a non-technical person?",
+            "How do you handle misunderstandings?",
+            "How do you present an idea confidently?",
+            "How do you participate in group discussions?",
+            "How do you respond to criticism?"
+        ],
+        Advanced: [
+            "How would you convince a team to consider your proposal?",
+            "How would you communicate during a project crisis?",
+            "How do you handle conflicting opinions?",
+            "How would you lead a difficult discussion?",
+            "How do you adapt your communication to different audiences?"
+        ]
+    }
+};
+
+let interviewQuestions = [];
+let interviewAnswers = [];
+let currentQuestionIndex = 0;
+let currentInterviewCategory = "";
+let currentInterviewDifficulty = "";
+let interviewScoreChart = null;
+
+function showInterview() {
+    const main = document.querySelector(".main-content");
+
+    Array.from(main.children).forEach(element => {
+        if (
+            !element.classList.contains("topbar") &&
+            element.id !== "interviewView"
+        ) {
+            element.style.display = "none";
+        }
+    });
+
+    document.getElementById("interviewView").style.display = "block";
+    window.scrollTo(0, 0);
+}
+
+function showDashboard() {
+    const main = document.querySelector(".main-content");
+
+    Array.from(main.children).forEach(element => {
+        if (element.id === "interviewView") {
+            element.style.display = "none";
+        } else {
+            element.style.display = "";
+        }
+    });
+
+    window.scrollTo(0, 0);
+}
+
+document.getElementById("interviewSetupForm")
+    .addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const category = document.getElementById("category").value;
+    const difficulty = document.getElementById("difficulty").value;
+    const count = Number(
+        document.getElementById("questionCount").value
+    );
+
+    if (!category || !difficulty) {
+        alert("Please select your category and difficulty.");
+        return;
+    }
+
+    interviewQuestions =
+        questionBank[category][difficulty].slice(0, count);
+        currentInterviewCategory = category;
+currentInterviewDifficulty = difficulty;
+
+    interviewAnswers = [];
+    currentQuestionIndex = 0;
+
+    document.getElementById("interviewSetup").style.display = "none";
+    document.getElementById("interviewResult").style.display = "none";
+    document.getElementById("interviewQuestionArea").style.display = "block";
+
+    showQuestion();
+});
+
+function showQuestion() {
+    document.getElementById("questionNumber").textContent =
+        "Question " + (currentQuestionIndex + 1);
+
+    document.getElementById("questionTotal").textContent =
+        interviewQuestions.length + " Questions";
+
+    document.getElementById("questionText").textContent =
+        interviewQuestions[currentQuestionIndex];
+
+    document.getElementById("interviewProgressBar").style.width =
+        ((currentQuestionIndex + 1) / interviewQuestions.length * 100) + "%";
+
+    document.getElementById("answerText").value = "";
+
+    document.getElementById("nextQuestionBtn").textContent =
+        currentQuestionIndex === interviewQuestions.length - 1
+            ? "Finish Interview"
+            : "Next Question →";
+}
+
+document.getElementById("nextQuestionBtn")
+    .addEventListener("click", function() {
+
+    const answer = document.getElementById("answerText").value.trim();
+
+    if (answer.length < 10) {
+        alert("Please write a little more before continuing.");
+        return;
+    }
+
+    interviewAnswers.push(answer);
+
+    if (currentQuestionIndex < interviewQuestions.length - 1) {
+        currentQuestionIndex++;
+        showQuestion();
+    } else {
+        finishInterview();
+    }
+});
+
+function escapeHTML(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function finishInterview() {
+    document.getElementById("interviewQuestionArea").style.display = "none";
+    document.getElementById("interviewResult").style.display = "block";
+
+    let totalScore = 0;
+    let feedbackHTML = "";
+    let savedAnswers = [];
+
+    interviewAnswers.forEach((answer, index) => {
+        const words = answer.trim().split(/\s+/).filter(Boolean);
+        const wordCount = words.length;
+
+        let score = 0;
+        let feedback = [];
+
+        if (wordCount >= 40) {
+            score += 40;
+        } else if (wordCount >= 20) {
+            score += 30;
+            feedback.push("Add more detail.");
+        } else if (wordCount >= 10) {
+            score += 20;
+            feedback.push("Expand your explanation.");
+        } else {
+            score += 10;
+            feedback.push("Write a more complete answer.");
+        }
+
+        const explanationWords = [
+            "because", "therefore", "example",
+            "experience", "result", "solution"
+        ];
+
+        const lowerAnswer = answer.toLowerCase();
+
+        const matchedWords = explanationWords.filter(word =>
+            lowerAnswer.includes(word)
+        );
+
+        score += Math.min(matchedWords.length * 10, 30);
+
+        if (matchedWords.length === 0) {
+            feedback.push("Include reasons or examples.");
+        }
+
+        if (/[.!?]/.test(answer)) {
+            score += 15;
+        } else {
+            feedback.push("Use complete sentences.");
+        }
+
+        if (
+            wordCount >= 15 &&
+            words.some(word =>
+                ["first", "second", "finally", "also"]
+                    .includes(word.toLowerCase())
+            )
+        ) {
+            score += 15;
+        } else {
+            feedback.push("Try organizing your ideas clearly.");
+        }
+
+        score = Math.min(score, 100);
+        totalScore += score;
+
+        if (feedback.length === 0) {
+            feedback.push("Good answer structure. Keep practising!");
+        }
+        savedAnswers.push({
+    question: interviewQuestions[index],
+    answer: answer,
+    score: score,
+    feedback: feedback
+});
+        feedbackHTML += `
+            <div class="answer-feedback-card">
+                <h4>Question ${index + 1}</h4>
+                <p><strong>Your answer:</strong></p>
+                <p>${escapeHTML(answer)}</p>
+                <div class="answer-score">${score}/100</div>
+                <p><strong>Suggestions:</strong></p>
+                <ul>
+                    ${feedback.map(item => `<li>${item}</li>`).join("")}
+                </ul>
+            </div>
+        `;
+    });
+
+    const averageScore = Math.round(
+        totalScore / interviewAnswers.length
+    );
+
+    let performance = "Keep practising!";
+
+    if (averageScore >= 80) {
+        performance = "Excellent practice performance!";
+    } else if (averageScore >= 60) {
+        performance = "Good progress! Keep improving.";
+    } else if (averageScore >= 40) {
+        performance = "You're making progress. Add more detail.";
+    }
+
+    document.getElementById("interviewResultText").innerHTML = `
+        <div class="performance-summary">
+            <h3>Overall Practice Score</h3>
+            <div class="performance-score">${averageScore}%</div>
+            <h3>${performance}</h3>
+            <p>Questions completed: ${interviewAnswers.length}</p>
+            <p>Scores reflect answer structure and completeness,
+            not factual correctness.</p>
+        </div>
+
+        <h3 class="feedback-heading">Detailed Answer Feedback</h3>
+        ${feedbackHTML}
+    `;
+    
+const resultText = document.getElementById("interviewResultText");
+
+const saveStatus = document.createElement("p");
+saveStatus.textContent = "Saving your interview...";
+resultText.appendChild(saveStatus);
+
+fetch("/save-interview", {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        category: currentInterviewCategory,
+        difficulty: currentInterviewDifficulty,
+        overall_score: averageScore,
+        answers: savedAnswers
+    })
+})
+.then(response => response.json().then(data => ({
+    ok: response.ok,
+    data: data
+})))
+.then(result => {
+    if (!result.ok || !result.data.success) {
+        throw new Error(result.data.message || "Could not save interview.");
+    }
+
+    saveStatus.textContent = "Interview saved successfully! ✓";
+})
+.catch(error => {
+    saveStatus.textContent = "Interview could not be saved. " + error.message;
+});
+
+}
+
+function resetInterview() {
+    document.getElementById("interviewResult").style.display = "none";
+    document.getElementById("interviewSetup").style.display = "block";
+
+    document.getElementById("interviewSetupForm").reset();
+
+    interviewQuestions = [];
+    interviewAnswers = [];
+    currentQuestionIndex = 0;
+}
+
+async function loadInterviewHistory() {
+
+    const historyList = document.getElementById("interviewHistoryList");
+    const historyMessage = document.getElementById("interviewHistoryMessage");
+
+    historyList.innerHTML = "";
+    historyMessage.textContent = "Loading interview history...";
+
+    try {
+        const response = await fetch("/get-interview-history");
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to load history.");
+        }
+
+        historyMessage.textContent = "";
+
+        if (data.history.length === 0) {
+            historyList.innerHTML = `
+                <div class="history-empty">
+                    <h3>No Interviews Yet</h3>
+                    <p>Complete your first mock interview to see it here.</p>
+                </div>
+            `;
+            return;
+        }
+
+        data.history.forEach(interview => {
+
+            const card = document.createElement("div");
+            card.className = "history-card";
+
+            const heading = document.createElement("h3");
+            heading.textContent = interview.category + " Interview";
+
+            const details = document.createElement("p");
+            details.textContent =
+                "Difficulty: " + interview.difficulty;
+
+            const questions = document.createElement("p");
+            questions.textContent =
+                "Questions: " + interview.total_questions;
+
+            const date = document.createElement("p");
+            date.textContent =
+                "Date: " + interview.created_at;
+
+            const score = document.createElement("div");
+            score.className = "history-score";
+            score.textContent = interview.overall_score + "%";
+
+            const reviewButton = document.createElement("button");
+            reviewButton.type = "button";
+            reviewButton.className = "history-review-btn";
+            reviewButton.textContent = "Review Answers";
+
+            reviewButton.addEventListener("click", () => {
+                reviewInterview(interview.id);
+            });
+
+            card.append(
+                heading,
+                details,
+                questions,
+                date,
+                score,
+                reviewButton
+            );
+
+            historyList.appendChild(card);
+        });
+
+    } catch (error) {
+        historyMessage.textContent =
+            "Error: " + error.message;
+    }
+}
+
+async function reviewInterview(interviewId) {
+
+    try {
+        const response = await fetch("/get-interview-history");
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to load interview.");
+        }
+
+        const interview = data.history.find(
+            item => item.id === interviewId
+        );
+
+        if (!interview) {
+            alert("Interview record not found.");
+            return;
+        }
+
+        let reviewHTML = `
+            <h2>Interview Review</h2>
+            <p><strong>Category:</strong> ${escapeHTML(interview.category)}</p>
+            <p><strong>Difficulty:</strong> ${escapeHTML(interview.difficulty)}</p>
+            <p><strong>Overall Score:</strong> ${interview.overall_score}%</p>
+        `;
+
+        interview.answers.forEach((item, index) => {
+
+            reviewHTML += `
+                <div class="history-card">
+                    <h3>Question ${index + 1}</h3>
+                    <p><strong>${escapeHTML(item.question)}</strong></p>
+                    <p><strong>Your Answer:</strong></p>
+                    <p>${escapeHTML(item.answer)}</p>
+                    <div class="history-score">${item.score}/100</div>
+                    <p><strong>Suggestions:</strong></p>
+                    <ul>
+                        ${item.feedback.map(feedback =>
+                            `<li>${escapeHTML(feedback)}</li>`
+                        ).join("")}
+                    </ul>
+                </div>
+            `;
+        });
+
+        const reviewArea = document.getElementById("interviewHistoryList");
+        reviewArea.innerHTML = "";
+
+        const reviewContainer = document.createElement("div");
+        reviewContainer.innerHTML = reviewHTML;
+
+        reviewArea.appendChild(reviewContainer);
+
+        const backButton = document.createElement("button");
+        backButton.className = "history-review-btn";
+        backButton.textContent = "← Back to History";
+
+        backButton.addEventListener("click", loadInterviewHistory);
+
+        reviewArea.appendChild(backButton);
+
+    } catch (error) {
+        alert("Unable to review interview: " + error.message);
+    }
+}
+
+async function loadInterviewAnalytics() {
+
+    const message = document.getElementById("analyticsMessage");
+    const dashboard = document.getElementById("analyticsDashboard");
+
+    message.textContent = "Loading your analytics...";
+    dashboard.style.display = "none";
+
+    try {
+
+        const response = await fetch("/get-interview-analytics");
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to load analytics.");
+        }
+
+        // Display summary cards
+        document.getElementById("totalInterviews").textContent =
+            data.summary.total_interviews;
+
+        document.getElementById("averageScore").textContent =
+            data.summary.average_score + "%";
+
+        document.getElementById("bestScore").textContent =
+            data.summary.best_score + "%";
+
+        // Category performance
+        const categoryArea =
+            document.getElementById("categoryAnalytics");
+
+        categoryArea.replaceChildren();
+
+        if (data.categories.length === 0) {
+
+            categoryArea.textContent = "No category data available.";
+
+        } else {
+
+            data.categories.forEach(item => {
+
+                const container = document.createElement("div");
+                container.className = "category-result";
+
+                const label = document.createElement("p");
+
+                const name = document.createElement("span");
+                name.textContent = item.category;
+
+                const score = document.createElement("strong");
+                score.textContent = item.average_score + "%";
+
+                label.append(name, score);
+
+                const progress = document.createElement("div");
+                progress.className = "analytics-progress";
+
+                const fill = document.createElement("div");
+                fill.className = "analytics-progress-fill";
+                fill.style.width = item.average_score + "%";
+
+                progress.appendChild(fill);
+                container.append(label, progress);
+
+                categoryArea.appendChild(container);
+            });
+        }
+
+        // Interview score history
+        const historyArea =
+            document.getElementById("scoreHistory");
+
+        historyArea.replaceChildren();
+
+        if (data.score_history.length === 0) {
+
+            historyArea.textContent = "Complete an interview to see your progress.";
+
+        } else {
+
+            data.score_history.forEach((item, index) => {
+
+                const row = document.createElement("div");
+                row.className = "score-history-item";
+
+                const details = document.createElement("span");
+                details.textContent =
+                    (index + 1) + ". " +
+                    item.category + " | " + item.date;
+
+                const score = document.createElement("strong");
+                score.textContent = item.score + "%";
+
+                row.append(details, score);
+                historyArea.appendChild(row);
+            });
+        }
+
+        message.textContent = "";
+        
+        // Draw interview performance graph
+        const chartCanvas = document.getElementById("interviewScoreChart");
+
+        if (interviewScoreChart) {
+            interviewScoreChart.destroy();
+        }
+
+        if (data.score_history.length > 0) {
+
+            interviewScoreChart = new Chart(chartCanvas, {
+                type: "line",
+
+                data: {
+                    labels: data.score_history.map((item, index) =>
+                        "Interview " + (index + 1)
+                    ),
+
+                    datasets: [{
+                        label: "Interview Score (%)",
+
+                        data: data.score_history.map(item => item.score),
+
+                        borderColor: "#6c63ff",
+                        backgroundColor: "rgba(108, 99, 255, 0.15)",
+
+                        borderWidth: 3,
+                        tension: 0.3,
+                        fill: true,
+
+                        pointRadius: 5
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: "Score (%)"
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        dashboard.style.display = "block";
+
+    } catch (error) {
+
+        message.textContent = "Error: " + error.message;
+
+    }
+}
+
+function showSkillGap() {
+
+    const mainContent = document.querySelector(".main-content");
+
+    // Hide all dashboard sections
+    mainContent.querySelectorAll(":scope > *").forEach(element => {
+        if (
+            !element.classList.contains("topbar") &&
+            element.id !== "skillGapView"
+        ) {
+            element.style.display = "none";
+        }
+    });
+
+    // Hide interview section
+    document.getElementById("interviewView").style.display = "none";
+
+    // Show Skill Gap Analyzer
+    document.getElementById("skillGapView").style.display = "block";
+}
+
+function showProfile() {
+    const mainContent = document.querySelector(".main-content");
+
+    mainContent.querySelectorAll(":scope > *").forEach(element => {
+        if (
+            !element.classList.contains("topbar") &&
+            element.id !== "profileView"
+        ) {
+            element.style.display = "none";
+        }
+    });
+
+    document.getElementById("profileView").style.display = "block";
+    window.scrollTo(0, 0);
+}
+document.getElementById("skillGapForm").addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const role = document.getElementById("targetRole").value;
+    const skillsInput = document.getElementById("currentSkills").value;
+
+    const userSkills = skillsInput
+        .toLowerCase()
+        .split(",")
+        .map(skill => skill.trim())
+        .filter(Boolean);
+
+    const requiredSkills = {
+
+        "Python Developer": [
+            "python", "oops", "sql", "git", "flask", "api"
+        ],
+
+        "Web Developer": [
+            "html", "css", "javascript", "react", "git", "api"
+        ],
+
+        "Data Analyst": [
+            "python", "sql", "excel", "statistics", "power bi", "data visualization"
+        ],
+
+        "Java Developer": [
+            "java", "oops", "sql", "spring boot", "git", "api"
+        ],
+
+        "Full Stack Developer": [
+            "html", "css", "javascript", "react", "python", "sql", "git"
+        ],
+
+        "AI/ML Engineer": [
+            "python", "machine learning", "statistics", "numpy", "pandas", "tensorflow"
+        ]
+
+    };
+
+    const required = requiredSkills[role];
+
+    const matched = required.filter(skill =>
+        userSkills.includes(skill)
+    );
+
+    const missing = required.filter(skill =>
+        !userSkills.includes(skill)
+    );
+
+    const percentage = Math.round(
+        (matched.length / required.length) * 100
+    );
+
+    const results = document.getElementById("skillGapResults");
+    const content = document.getElementById("skillGapContent");
+
+    results.style.display = "block";
+
+    content.replaceChildren();
+
+    const createHeading = text => {
+        const heading = document.createElement("h3");
+        heading.textContent = text;
+        return heading;
+    };
+
+    const createList = items => {
+        const list = document.createElement("ul");
+
+        items.forEach(item => {
+            const li = document.createElement("li");
+            li.textContent = item;
+            list.appendChild(li);
+        });
+
+        return list;
+    };
+
+    const score = document.createElement("h2");
+    score.textContent = percentage + "% Skill Match";
+
+    const description = document.createElement("p");
+    description.textContent =
+        "Your current skill coverage for " + role + ".";
+
+    content.append(score, description);
+
+    content.appendChild(createHeading("Your Existing Skills"));
+
+    content.appendChild(
+        createList(matched.length ? matched : ["No matching skills yet"])
+    );
+
+    content.appendChild(createHeading("Skills to Develop"));
+
+    content.appendChild(
+        createList(missing.length ? missing : ["Great! You have covered all listed skills."])
+    );
+
+    content.appendChild(createHeading("Your Learning Roadmap"));
+
+    content.appendChild(
+        createList(missing.length
+            ? missing.map((skill, index) =>
+                "Priority " + (index + 1) + ": Learn " + skill
+            )
+            : ["Explore advanced projects and practical experience."]
+        )
+    );
+
+    // Learning resources for missing skills
+    const learningResources = {
+        "oops": {
+            name: "Python Classes and OOP",
+            url: "https://docs.python.org/3/tutorial/classes.html"
+        },
+        "git": {
+            name: "Git Beginner Tutorial",
+            url: "https://git-scm.com/book/en/v2"
+        },
+        "flask": {
+            name: "Flask Official Tutorial",
+            url: "https://flask.palletsprojects.com/en/stable/tutorial/"
+        },
+        "api": {
+            name: "Web APIs Guide",
+            url: "https://developer.mozilla.org/en-US/docs/Web/API"
+        },
+        "python": {
+            name: "Python Tutorial",
+            url: "https://docs.python.org/3/tutorial/"
+        },
+        "html": {
+            name: "HTML Tutorial",
+            url: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content"
+        },
+        "css": {
+            name: "CSS Tutorial",
+            url: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics"
+        },
+        "javascript": {
+            name: "JavaScript Guide",
+            url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide"
+        },
+        "react": {
+            name: "React Learn",
+            url: "https://react.dev/learn"
+        },
+        "sql": {
+            name: "SQL Tutorial",
+            url: "https://www.w3schools.com/sql/"
+        },
+        "java": {
+            name: "Java Tutorials",
+            url: "https://dev.java/learn/"
+        },
+        "spring boot": {
+            name: "Spring Boot Guides",
+            url: "https://spring.io/guides"
+        },
+        "excel": {
+            name: "Excel Training",
+            url: "https://support.microsoft.com/excel"
+        },
+        "statistics": {
+            name: "Statistics Lessons",
+            url: "https://www.khanacademy.org/math/statistics-probability"
+        },
+        "power bi": {
+            name: "Power BI Learning",
+            url: "https://learn.microsoft.com/en-us/training/powerplatform/power-bi"
+        },
+        "data visualization": {
+            name: "Data Visualization Guide",
+            url: "https://www.tableau.com/learn/articles/data-visualization"
+        },
+        "machine learning": {
+            name: "Machine Learning Crash Course",
+            url: "https://developers.google.com/machine-learning/crash-course"
+        },
+        "numpy": {
+            name: "NumPy Beginner Guide",
+            url: "https://numpy.org/learn/"
+        },
+        "pandas": {
+            name: "Pandas Getting Started",
+            url: "https://pandas.pydata.org/docs/getting_started/"
+        },
+        "tensorflow": {
+            name: "TensorFlow Tutorials",
+            url: "https://www.tensorflow.org/tutorials"
+        }
+    };
+
+    // Create learning resources section
+    const resourceHeading = document.createElement("h3");
+    resourceHeading.textContent = "Recommended Learning Resources 📚";
+    content.appendChild(resourceHeading);
+
+    const resourceList = document.createElement("ul");
+
+    missing.forEach(skill => {
+
+        const resource = learningResources[skill];
+
+        if (resource) {
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+
+            link.href = resource.url;
+            link.textContent = "Learn " + skill + " – " + resource.name;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+
+            item.appendChild(link);
+            resourceList.appendChild(item);
+        }
+    });
+
+    if (resourceList.children.length > 0) {
+        content.appendChild(resourceList);
+    }
+
+    results.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+});
+
+</script>
 
 </body>
 </html>
