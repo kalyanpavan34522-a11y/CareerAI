@@ -80,7 +80,11 @@
                 </div>
 
                 <div class="profile-info">
-                    <span class="profile-avatar">👤</span>
+                    {% if session.get('profile_picture') %}
+                        <img src="{{ session['profile_picture'] }}" alt="Profile" class="profile-avatar-img" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px;">
+                    {% else %}
+                        <span class="profile-avatar">👤</span>
+                    {% endif %}
                     <span>{{ student_name }}</span>
                 </div>
             </header>
@@ -439,39 +443,150 @@
 
 </section>
 <!-- MY PROFILE -->
-<section id="profileView" class="interview-dashboard"
+<section id="profileView" class="profile-view-section"
          style="display: none;">
 
-    <div class="interview-heading">
+    <div class="interview-heading profile-view-heading">
         <p class="hero-brand">CAREERAI CAREER STUDIO</p>
         <h1>My Profile 👤</h1>
-        <p>View your personal account information.</p>
+        <p>View and manage your personal account information.</p>
     </div>
 
-    <div class="interview-setup-card">
-
-        <h2>Personal Information</h2>
-
-        <div class="interview-form-group">
-            <label>Full Name</label>
-            <p>{{ session.get('student_name', 'Student') }}</p>
+    <!-- PROFILE HEADER CARD -->
+    <div class="profile-header-card">
+        <div class="profile-header-avatar-wrap">
+            {% set avatar_url = (user.profile_picture if user and user.profile_picture else session.get('profile_picture')) %}
+            {% if avatar_url %}
+                <img src="{{ avatar_url }}"
+                     alt="{{ user.fullname if user and user.fullname else session.get('student_name', 'Student') }}"
+                     class="profile-header-avatar-img"
+                     referrerpolicy="no-referrer"
+                     onerror="this.style.display='none'; document.getElementById('profileHeaderDefaultAvatar').style.display='flex';">
+                <div id="profileHeaderDefaultAvatar" class="profile-header-avatar-placeholder" style="display: none;">
+                    <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </div>
+            {% else %}
+                <div class="profile-header-avatar-placeholder">
+                    <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </div>
+            {% endif %}
         </div>
 
-        <div class="interview-form-group">
-            <label>Email Address</label>
-            <p>{{ session.get('student_email', 'Not available') }}</p>
+        <div class="profile-header-details">
+            <div class="profile-header-top-row">
+                <h2 class="profile-header-name">{{ user.fullname if user and user.fullname else session.get('student_name', 'Student') }}</h2>
+                {% set user_role = (user.role if user and user.role else session.get('role', 'student'))|lower %}
+                <span class="profile-role-badge profile-role-badge-{{ user_role }}">
+                    {% if user_role == 'admin' %}
+                        🛡️ Administrator
+                    {% else %}
+                        🎓 Student
+                    {% endif %}
+                </span>
+            </div>
+
+            <p class="profile-header-email">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+                <span>{{ user.email if user and user.email else session.get('student_email', 'Not available') }}</span>
+            </p>
+
+            <div class="profile-header-meta">
+                <span class="profile-status-pill">
+                    <span class="status-dot"></span> Active Account
+                </span>
+                <span class="profile-id-pill">
+                    Student ID #{{ user.id if user and user.id else session.get('student_id', 'Not available') }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- PERSONAL INFORMATION SECTION -->
+    <div class="profile-section-container">
+        <div class="profile-section-title-wrap">
+            <h2 class="profile-section-title">Personal Information</h2>
+            <p class="profile-section-subtitle">Your personal account details and access credentials.</p>
         </div>
 
-        <div class="interview-form-group">
-            <label>Account Role</label>
-            <p>{{ session.get('role', 'student')|title }}</p>
-        </div>
+        <div class="profile-cards-grid">
+            <!-- Card 1: Full Name -->
+            <div class="profile-info-card">
+                <div class="profile-card-icon-wrap icon-purple">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </div>
+                <div class="profile-card-body">
+                    <span class="profile-card-label">Full Name</span>
+                    <h3 class="profile-card-value">{{ user.fullname if user and user.fullname else session.get('student_name', 'Student') }}</h3>
+                    <p class="profile-card-hint">Registered primary profile name</p>
+                </div>
+            </div>
 
-        <div class="interview-form-group">
-            <label>Student ID</label>
-            <p>{{ session.get('student_id', 'Not available') }}</p>
-        </div>
+            <!-- Card 2: Email Address -->
+            <div class="profile-info-card">
+                <div class="profile-card-icon-wrap icon-blue">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                        <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                </div>
+                <div class="profile-card-body">
+                    <span class="profile-card-label">Email Address</span>
+                    <h3 class="profile-card-value">{{ user.email if user and user.email else session.get('student_email', 'Not available') }}</h3>
+                    <p class="profile-card-hint">Primary contact & verified login email</p>
+                </div>
+            </div>
 
+            <!-- Card 3: Account Role -->
+            <div class="profile-info-card">
+                <div class="profile-card-icon-wrap icon-indigo">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                </div>
+                <div class="profile-card-body">
+                    <span class="profile-card-label">Account Role</span>
+                    <h3 class="profile-card-value">
+                        {{ (user.role if user and user.role else session.get('role', 'student'))|title }}
+                    </h3>
+                    <p class="profile-card-hint">
+                        {% if user_role == 'admin' %}
+                            Administrative control & user management
+                        {% else %}
+                            Standard student learning & interview access
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Card 4: Student ID -->
+            <div class="profile-info-card">
+                <div class="profile-card-icon-wrap icon-amber">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <line x1="7" y1="8" x2="17" y2="8"></line>
+                        <line x1="7" y1="12" x2="13" y2="12"></line>
+                        <line x1="7" y1="16" x2="10" y2="16"></line>
+                    </svg>
+                </div>
+                <div class="profile-card-body">
+                    <span class="profile-card-label">Student ID</span>
+                    <h3 class="profile-card-value">#{{ user.id if user and user.id else session.get('student_id', 'Not available') }}</h3>
+                    <p class="profile-card-hint">Unique system record identifier</p>
+                </div>
+            </div>
+        </div>
     </div>
 
 </section>
@@ -645,7 +760,7 @@ function showDashboard() {
     const main = document.querySelector(".main-content");
 
     Array.from(main.children).forEach(element => {
-        if (element.id === "interviewView") {
+        if (element.id === "interviewView" || element.id === "profileView" || element.id === "skillGapView") {
             element.style.display = "none";
         } else {
             element.style.display = "";
@@ -1236,6 +1351,12 @@ function showProfile() {
     document.getElementById("profileView").style.display = "block";
     window.scrollTo(0, 0);
 }
+
+window.addEventListener("DOMContentLoaded", function() {
+    if (window.location.hash === "#profile" || new URLSearchParams(window.location.search).get("tab") === "profile") {
+        showProfile();
+    }
+});
 document.getElementById("skillGapForm").addEventListener("submit", function(event) {
 
     event.preventDefault();
@@ -1468,6 +1589,150 @@ document.getElementById("skillGapForm").addEventListener("submit", function(even
 
 });
 
+</script>
+
+<!-- ================= ChatGPT Career Coach Widget ================= -->
+<div id="aiChatPill" style="position: fixed; bottom: 25px; right: 25px; z-index: 9999;">
+    <button id="aiChatOpenBtn" style="display: flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #10a37f, #0a8264); color: white; border: none; padding: 12px 20px; border-radius: 50px; font-weight: 600; font-size: 14px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.25); transition: transform 0.2s;">
+        <span style="font-size: 18px;">🤖</span>
+        <span>Ask ChatGPT Coach</span>
+    </button>
+</div>
+
+<div id="aiChatModal" style="display: none; position: fixed; bottom: 85px; right: 25px; width: 370px; max-width: calc(100vw - 40px); height: 500px; max-height: 80vh; background: #ffffff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 10000; flex-direction: column; overflow: hidden; border: 1px solid #e2e8f0; font-family: inherit;">
+    <!-- Header -->
+    <div style="background: linear-gradient(135deg, #10a37f, #0a8264); color: white; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 18px;">
+                🤖
+            </div>
+            <div>
+                <h4 style="margin: 0; font-size: 15px; font-weight: 700; color: #fff;">CareerAI Coach</h4>
+                <p style="margin: 0; font-size: 11px; opacity: 0.9; color: #e6fffa;">Powered by ChatGPT</p>
+            </div>
+        </div>
+        <button id="aiChatCloseBtn" style="background: transparent; border: none; color: white; font-size: 20px; cursor: pointer; line-height: 1;">&times;</button>
+    </div>
+
+    <!-- Messages Container -->
+    <div id="aiChatMessages" style="flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: #f8fafc; font-size: 13.5px; line-height: 1.5;">
+        <div style="align-self: flex-start; max-width: 85%; background: white; padding: 10px 14px; border-radius: 12px 12px 12px 2px; border: 1px solid #e2e8f0; color: #1e293b;">
+            Hello <strong>{{ student_name }}</strong>! 👋 I'm your CareerAI Coach powered by ChatGPT. Ask me about resume writing, interview answers, or career guidance!
+        </div>
+    </div>
+
+    <!-- Quick Prompts -->
+    <div style="padding: 6px 12px; background: #f1f5f9; display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; border-top: 1px solid #e2e8f0;">
+        <button class="ai-quick-btn" onclick="sendQuickPrompt('Review my resume summary tips')" style="font-size: 11px; background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 4px 10px; cursor: pointer; color: #334155;">📄 Resume Tips</button>
+        <button class="ai-quick-btn" onclick="sendQuickPrompt('How do I answer: Tell me about yourself?')" style="font-size: 11px; background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 4px 10px; cursor: pointer; color: #334155;">🎯 Tell Me About Yourself</button>
+        <button class="ai-quick-btn" onclick="sendQuickPrompt('How to negotiate entry-level salary?')" style="font-size: 11px; background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 4px 10px; cursor: pointer; color: #334155;">💰 Salary Negotiation</button>
+    </div>
+
+    <!-- Input Form -->
+    <form id="aiChatForm" style="padding: 10px 12px; background: white; border-top: 1px solid #e2e8f0; display: flex; gap: 8px;">
+        <input type="text" id="aiChatInput" placeholder="Ask your career question..." style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 20px; font-size: 13px; outline: none;" required />
+        <button type="submit" id="aiChatSendBtn" style="background: #10a37f; color: white; border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px;">➤</button>
+    </form>
+</div>
+
+<script>
+    const aiModal = document.getElementById("aiChatModal");
+    const aiOpenBtn = document.getElementById("aiChatOpenBtn");
+    const aiCloseBtn = document.getElementById("aiChatCloseBtn");
+    const aiForm = document.getElementById("aiChatForm");
+    const aiInput = document.getElementById("aiChatInput");
+    const aiMessages = document.getElementById("aiChatMessages");
+
+    let aiChatHistory = [];
+
+    aiOpenBtn.addEventListener("click", () => {
+        aiModal.style.display = aiModal.style.display === "none" ? "flex" : "none";
+        if (aiModal.style.display === "flex") {
+            aiInput.focus();
+        }
+    });
+
+    aiCloseBtn.addEventListener("click", () => {
+        aiModal.style.display = "none";
+    });
+
+    function appendMessage(sender, text) {
+        const msgDiv = document.createElement("div");
+        msgDiv.style.maxWidth = "85%";
+        msgDiv.style.padding = "10px 14px";
+        msgDiv.style.fontSize = "13.5px";
+        msgDiv.style.lineHeight = "1.5";
+        msgDiv.style.whiteSpace = "pre-wrap";
+
+        if (sender === "user") {
+            msgDiv.style.alignSelf = "flex-end";
+            msgDiv.style.background = "#10a37f";
+            msgDiv.style.color = "white";
+            msgDiv.style.borderRadius = "12px 12px 2px 12px";
+            msgDiv.textContent = text;
+        } else {
+            msgDiv.style.alignSelf = "flex-start";
+            msgDiv.style.background = "white";
+            msgDiv.style.color = "#1e293b";
+            msgDiv.style.border = "1px solid #e2e8f0";
+            msgDiv.style.borderRadius = "12px 12px 12px 2px";
+            msgDiv.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+        }
+
+        aiMessages.appendChild(msgDiv);
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+
+    async function sendToAI(text) {
+        appendMessage("user", text);
+        aiChatHistory.push({ role: "user", content: text });
+
+        const loadingDiv = document.createElement("div");
+        loadingDiv.style.alignSelf = "flex-start";
+        loadingDiv.style.background = "#e2e8f0";
+        loadingDiv.style.padding = "6px 12px";
+        loadingDiv.style.borderRadius = "12px";
+        loadingDiv.style.fontSize = "12px";
+        loadingDiv.style.color = "#475569";
+        loadingDiv.textContent = "ChatGPT is thinking...";
+        aiMessages.appendChild(loadingDiv);
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+
+        try {
+            const res = await fetch("/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: text, history: aiChatHistory })
+            });
+            const data = await res.json();
+            aiMessages.removeChild(loadingDiv);
+
+            if (data.success) {
+                appendMessage("assistant", data.reply);
+                aiChatHistory.push({ role: "assistant", content: data.reply });
+            } else {
+                appendMessage("assistant", "⚠️ " + (data.message || "Failed to get response."));
+            }
+        } catch (err) {
+            aiMessages.removeChild(loadingDiv);
+            appendMessage("assistant", "⚠️ Error communicating with AI service.");
+        }
+    }
+
+    aiForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = aiInput.value.trim();
+        if (!text) return;
+        aiInput.value = "";
+        sendToAI(text);
+    });
+
+    window.sendQuickPrompt = function(promptText) {
+        if (aiModal.style.display !== "flex") {
+            aiModal.style.display = "flex";
+        }
+        sendToAI(promptText);
+    };
 </script>
 
 </body>
