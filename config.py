@@ -7,6 +7,15 @@ class Config:
         "careerai-development-key-change-before-deployment"
     )
     DATABASE = os.environ.get("CAREERAI_DATABASE", "careerai.db")
+    DATABASE_BACKEND = os.environ.get("CAREERAI_DATABASE_BACKEND", "auto").strip().lower()
+
+    # Supabase database & storage configuration
+    SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
+    SUPABASE_SECRET_KEY = (
+        os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+        or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        or os.environ.get("SUPABASE_KEY", "").strip()
+    )
 
     # Google OAuth 2.0 / OpenID Connect credentials
     GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()

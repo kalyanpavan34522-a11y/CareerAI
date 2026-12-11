@@ -1,12 +1,120 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CareerAI | Student Management</title>
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .admin-stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+        .admin-stat-box {
+            background: #ffffff;
+            padding: 20px 22px;
+            border-radius: 18px;
+            border: 1px solid #e8dcff;
+            box-shadow: 0 8px 25px rgba(80, 45, 150, 0.06);
+        }
+        .admin-stat-box h2 {
+            color: #7046cf;
+            font-size: 32px;
+            margin: 6px 0 4px;
+        }
+        .admin-stat-box p {
+            color: #7a7091;
+            font-size: 13.5px;
+            margin: 0;
+        }
+        .admin-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            margin: 16px 0 20px;
+        }
+        .admin-search-form {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex: 1;
+            max-width: 560px;
+        }
+        .admin-search-form input {
+            flex: 1;
+            min-width: 210px;
+            padding: 11px 14px;
+            border: 1px solid #dfd0ff;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        .admin-btn {
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid #d5c3ff;
+            background: #7046cf;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 13.5px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .admin-btn-light {
+            background: #f5f0ff;
+            color: #5b3cc4;
+        }
+        .student-avatar-sm {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            vertical-align: middle;
+        }
+        .student-avatar-fallback {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #ede6ff;
+            color: #6339ce;
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .status-badge-active {
+            background: #dcfce7;
+            color: #166534;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .status-badge-muted {
+            color: #7c7491;
+            font-style: italic;
+            font-size: 12.5px;
+        }
+        .admin-pagination {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #eee8fa;
+        }
+        @media (max-width: 768px) {
+            .admin-stats-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body class="dashboard-page">
 
@@ -15,27 +123,51 @@
         <div>
             <p>CAREERAI ADMINISTRATION</p>
             <h1>Registered Students 🎓</h1>
-            <span>Welcome, {{ student_name }}</span>
+            <span>Welcome, {{ student_name }} • Live database view (includes all registrations &amp; NULL last-login accounts)</span>
         </div>
-        <a href="{{ url_for('dashboard') }}" class="hero-button">
-            ← Back to Dashboard
-        </a>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="{{ url_for('admin_students', q=search_query, page=page, per_page=per_page) }}" class="admin-btn admin-btn-light">↻ Refresh</a>
+            <a href="{{ url_for('dashboard') }}" class="hero-button">← Back to Dashboard</a>
+        </div>
     </header>
 
-    <section class="admin-student-summary">
-        <h2>{{ students|length }}</h2>
-        <p>Total Registered Students</p>
+    <section class="admin-stats-row">
+        <div class="admin-stat-box">
+            <p>Total Registered Students</p>
+            <h2>{{ stats.total_students }}</h2>
+            <p>All accounts in database</p>
+        </div>
+        <div class="admin-stat-box">
+            <p>New Registrations Today</p>
+            <h2>{{ stats.new_today }}</h2>
+            <p>Registered today (UTC)</p>
+        </div>
+        <div class="admin-stat-box">
+            <p>Active Accounts</p>
+            <h2>{{ stats.active_accounts }}</h2>
+            <p>Status: Active</p>
+        </div>
     </section>
 
     <section class="admin-table-card">
-        <h2>Student Records</h2>
-<div class="student-search">
-    <input
-        type="text"
-        id="studentSearch"
-        placeholder="🔍 Search by student name or email..."
-    >
-</div>
+        <h2>Student Records ({{ total_filtered }} matching)</h2>
+
+        <div class="admin-toolbar">
+            <form method="GET" action="{{ url_for('admin_students') }}" class="admin-search-form">
+                <input
+                    type="text"
+                    id="studentSearch"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="🔍 Search by student name or email..."
+                >
+                <input type="hidden" name="per_page" value="{{ per_page }}">
+                <button type="submit" class="admin-btn">Search</button>
+                {% if search_query %}
+                    <a href="{{ url_for('admin_students') }}" class="admin-btn admin-btn-light">Clear</a>
+                {% endif %}
+            </form>
+        </div>
 
         {% if students %}
         <div class="admin-table-wrapper">
@@ -43,53 +175,85 @@
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>Student Name</th>
+                        <th>Photo</th>
+                        <th>Full Name</th>
                         <th>Email Address</th>
                         <th>Role</th>
+                        <th>Registration Date</th>
+                        <th>Last Login</th>
+                        <th>Account Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for student in students %}
                     <tr>
-                        <td>{{ student.id }}</td>
+                        <td>#{{ student.id }}</td>
+                        <td>
+                            {% if student.profile_picture %}
+                                <img src="{{ student.profile_picture }}" alt="Avatar" class="student-avatar-sm">
+                            {% else %}
+                                <span class="student-avatar-fallback">{{ (student.fullname or 'S')[:1]|upper }}</span>
+                            {% endif %}
+                        </td>
                         <td>{{ student.fullname }}</td>
                         <td>{{ student.email }}</td>
                         <td>
-                            <span class="role-label">
-                                {{ student.role|capitalize }}
-                            </span>
+                            <span class="role-label">{{ student.role|capitalize }}</span>
+                        </td>
+                        <td>
+                            {% if student.created_at %}
+                                {{ (student.created_at|string)[:19].replace('T', ' ') }}
+                            {% else %}
+                                <span class="status-badge-muted">Recorded</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if student.last_login_at %}
+                                {{ (student.last_login_at|string)[:19].replace('T', ' ') }}
+                            {% else %}
+                                <span class="status-badge-muted">Never logged in</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-badge-active">{{ (student.account_status or 'active')|capitalize }}</span>
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+
+        <div class="admin-pagination">
+            <span>Showing page {{ page }} of {{ total_pages }} ({{ total_filtered }} total records)</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                {% if page > 1 %}
+                    <a href="{{ url_for('admin_students', q=search_query, page=page-1, per_page=per_page) }}" class="admin-btn admin-btn-light">← Previous</a>
+                {% endif %}
+                {% if page < total_pages %}
+                    <a href="{{ url_for('admin_students', q=search_query, page=page+1, per_page=per_page) }}" class="admin-btn">Next →</a>
+                {% endif %}
+            </div>
+        </div>
         {% else %}
-            <p>No students registered yet.</p>
+            <p>No students found.</p>
         {% endif %}
     </section>
 </div>
 
 <script>
     const searchInput = document.getElementById("studentSearch");
-
-    searchInput.addEventListener("input", function () {
-        const searchValue = this.value.toLowerCase();
-        const rows = document.querySelectorAll(
-            ".admin-student-table tbody tr"
-        );
-
-        rows.forEach(function (row) {
-            const studentName = row.cells[1].textContent.toLowerCase();
-            const studentEmail = row.cells[2].textContent.toLowerCase();
-
-            const matches =
-                studentName.includes(searchValue) ||
-                studentEmail.includes(searchValue);
-
-            row.style.display = matches ? "" : "none";
+    if (searchInput) {
+        searchInput.addEventListener("input", function () {
+            const searchValue = this.value.toLowerCase();
+            const rows = document.querySelectorAll(".admin-student-table tbody tr");
+            rows.forEach(function (row) {
+                const studentName = row.cells[2].textContent.toLowerCase();
+                const studentEmail = row.cells[3].textContent.toLowerCase();
+                const matches = studentName.includes(searchValue) || studentEmail.includes(searchValue);
+                row.style.display = matches ? "" : "none";
+            });
         });
-    });
+    }
 </script>
 
 </body>

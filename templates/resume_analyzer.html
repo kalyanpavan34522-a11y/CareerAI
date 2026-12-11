@@ -182,6 +182,19 @@
 
 {% endif %}
 
+{% if analysis_history %}
+<div class="analysis-results" style="margin-top: 28px;">
+    <h2>🕒 Your Saved Resume Analysis History</h2>
+    <ul>
+        {% for item in analysis_history %}
+            <li style="margin-bottom: 8px;">
+                <strong>{{ item.filename }}</strong> — Match: {{ item.match_score }}% | Quality: {{ item.quality_score }}%
+                <span style="color:#64748b; font-size: 12px;">({{ (item.created_at|string)[:19].replace('T', ' ') }})</span>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
 
             </div>
         </section>

@@ -1,492 +1,394 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CareerAI | Resume Builder</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <title>CareerAI | Professional Resume Builder</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/resume_builder.css') }}">
 </head>
+<body class="rb-page">
 
-<body class="dashboard-page">
-
-    <div class="resume-builder-page">
-
-        <header class="dashboard-header">
-            <h2>CareerAI</h2>
-            <a href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
-        </header>
-
-        <main class="resume-content">
-
-            <h1>Resume Builder 📄</h1>
-            <p>Create a professional resume for your dream career.</p>
-
-            <form id="resumeForm">
-
-                <section class="resume-section">
-                    <h2>Personal Information</h2>
-
-                    <input type="text" id="fullName"
-                           placeholder="Full Name" required>
-                    <label for="profilePhoto">Upload Profile Photo</label>
-
-                    <input type="file"
-                        id="profilePhoto"
-                        accept="image/png, image/jpeg">
-
-                    <input type="email" id="resumeEmail"
-                           placeholder="Email Address" required>
-
-                    <input type="tel" id="phone"
-                           placeholder="Phone Number">
-
-                    <input type="text" id="location"
-                           placeholder="City, State">
-
-                    <textarea id="summary"
-                        placeholder="Write a short professional summary"></textarea>
-                </section>
-
-                <section class="resume-section">
-    <h2>Education Details 🎓</h2>
-
-    <div class="education-input-box">
-        <h3>10th / School Education</h3>
-        <input type="text" id="schoolName"
-               placeholder="School Name">
-        <input type="text" id="schoolBoard"
-               placeholder="Board (SSLC / CBSE / ICSE)">
-        <input type="text" id="schoolYear"
-               placeholder="Passing Year">
-        <input type="text" id="schoolMarks"
-               placeholder="Percentage / CGPA">
-    </div>
-
-    <div class="education-input-box">
-        <h3>PUC / 12th Education</h3>
-        <input type="text" id="pucCollege"
-               placeholder="PU College Name">
-        <input type="text" id="pucStream"
-               placeholder="Stream (Science / Commerce / Arts)">
-        <input type="text" id="pucYear"
-               placeholder="Passing Year">
-        <input type="text" id="pucMarks"
-               placeholder="Percentage / CGPA">
-    </div>
-
-    <div class="education-input-box">
-        <h3>Degree / University</h3>
-        <input type="text" id="degreeCollege"
-               placeholder="College / University">
-        <input type="text" id="degree"
-               placeholder="Degree / Course">
-        <input type="text" id="graduation"
-               placeholder="Expected Graduation Year">
-        <input type="text" id="degreeMarks"
-               placeholder="CGPA / Percentage (optional)">
-    </div>
-</section>
-                <section class="resume-section">
-                    <h2>Technical and Soft Skills</h2>
-
-                    <textarea id="skills"
-                        placeholder="Example: Python, C, HTML, Communication"></textarea>
-                </section>
-
-                <section class="resume-section">
-    <h2>Projects 💻</h2>
-
-    <div id="projectsContainer">
-
-        <div class="project-input-box">
-            <h3>Project 1</h3>
-
-            <input type="text"
-                   class="projectTitle"
-                   placeholder="Project Name">
-
-            <input type="text"
-                   class="projectTech"
-                   placeholder="Technologies Used">
-
-            <textarea class="projectDescription"
-                      placeholder="Describe your project and contribution"></textarea>
+    <!-- Top Navigation & Primary Actions -->
+    <header class="rb-topbar">
+        <div class="rb-brand-group">
+            <h2 class="rb-brand-title">CareerAI Resume Builder</h2>
+            <span class="rb-storage-badge" title="Active file storage backend">
+                {% if storage_backend == 'supabase' %}
+                    ☁️ Private Cloud Storage
+                {% else %}
+                    🔒 Local Private Storage
+                {% endif %}
+            </span>
         </div>
 
+        <div class="rb-topbar-actions">
+            <button type="button" class="rb-btn rb-btn-secondary" id="saveDraftBtn">💾 Save Draft</button>
+            <button type="button" class="rb-btn rb-btn-primary" id="saveResumeBtn">✓ Save Resume</button>
+            <button type="button" class="rb-btn rb-btn-outline" id="downloadPdfBtn">⬇ Download PDF</button>
+            <button type="button" class="rb-btn rb-btn-outline" id="printResumeBtn">🖨 Print</button>
+            <a href="{{ url_for('dashboard') }}" class="rb-btn rb-btn-outline">← Dashboard</a>
+        </div>
+    </header>
+
+    <!-- Resume Management & Progress Bar -->
+    <section class="rb-management-bar" aria-label="Resume management">
+        <div class="rb-management-card">
+            <div class="rb-resume-switcher">
+                <select id="resumeSelector" aria-label="Select saved resume"></select>
+                <input type="text" id="resumeTitleInput" placeholder="Resume Title (e.g., Software Intern Resume)" maxlength="120">
+                <span id="resumeStatusPill" class="rb-status-pill rb-status-draft">Draft</span>
+                <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="newResumeBtn">+ New Resume</button>
+                <button type="button" class="rb-btn rb-btn-danger rb-btn-sm" id="deleteResumeBtn">Delete</button>
+            </div>
+
+            <div class="rb-progress-wrap" aria-label="Resume completion progress">
+                <div class="rb-progress-bar">
+                    <div class="rb-progress-fill" id="progressFill"></div>
+                </div>
+                <span class="rb-progress-text" id="progressText">0% Complete</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Feedback Toast -->
+    <div class="rb-toast-area">
+        <div id="rbAlert" class="rb-alert" role="status" aria-live="polite">
+            <span id="rbAlertMsg"></span>
+            <button type="button" class="rb-btn rb-btn-sm rb-btn-outline" id="rbAlertClose">✕</button>
+        </div>
     </div>
 
-    <button type="button" id="addProjectBtn">
-        + Add Another Project
-    </button>
-</section>
-
-                <section class="resume-section">
-                    <h2>Experience / Internships</h2>
-
-                    <textarea id="experience"
-                        placeholder="Describe your experience, internship or relevant activities"></textarea>
-                </section>
-
-                <button type="submit" class="login-button">
-                    Generate Resume →
-                </button>
-
-            </form>
-
-            <section id="resumePreview" class="resume-preview" hidden>
-
-    <h2>Resume Preview</h2>
-
-    <div id="previewContent"></div>
-
-    <button type="button"
-            id="downloadResumeBtn"
-            class="login-button">
-        Download Resume as PDF ↓
-    </button>
-
-</section>
-
-        </main>
+    <!-- Mobile Editor / Preview Switcher -->
+    <div class="rb-mobile-tabs" role="tablist">
+        <button type="button" class="rb-mobile-tab-btn active" data-mobile-tab="editor">📝 Edit Resume</button>
+        <button type="button" class="rb-mobile-tab-btn" data-mobile-tab="preview">📄 Live A4 Preview</button>
     </div>
 
-<script>
-
-// ADD MULTIPLE PROJECTS
-
-let projectCount = 1;
-
-document.getElementById("addProjectBtn").addEventListener("click", function() {
-
-    projectCount++;
-
-    const container = document.getElementById("projectsContainer");
-
-    const projectBox = document.createElement("div");
-    projectBox.className = "project-input-box";
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Project " + projectCount;
-
-    const title = document.createElement("input");
-    title.type = "text";
-    title.className = "projectTitle";
-    title.placeholder = "Project Name";
-
-    const tech = document.createElement("input");
-    tech.type = "text";
-    tech.className = "projectTech";
-    tech.placeholder = "Technologies Used";
-
-    const description = document.createElement("textarea");
-    description.className = "projectDescription";
-    description.placeholder = "Describe your project and contribution";
-
-    const removeButton = document.createElement("button");
-    removeButton.type = "button";
-    removeButton.textContent = "Remove Project";
-
-    removeButton.addEventListener("click", function() {
-        projectBox.remove();
-    });
-
-    projectBox.append(
-        heading,
-        title,
-        tech,
-        description,
-        removeButton
-    );
-
-    container.appendChild(projectBox);
-
-});
-
-// YOUR EXISTING RESUME GENERATION CODE STARTS HERE
-
-document.getElementById("resumeForm").addEventListener("submit", function(event) {
-    event.preventDefault();
-
-    const getValue = id =>
-        document.getElementById(id).value.trim();
-
-    const preview = document.getElementById("previewContent");
-    preview.replaceChildren();
-
-    // Create professional resume layout
-    const layout = document.createElement("div");
-    layout.className = "professional-resume";
-
-    const sidebar = document.createElement("aside");
-    sidebar.className = "resume-sidebar";
-
-    const main = document.createElement("main");
-    main.className = "resume-main";
-
-    function addText(parent, tag, value, className = "") {
-        if (!value) return null;
-
-        const element = document.createElement(tag);
-        element.textContent = value;
-
-        if (className) element.className = className;
-
-        parent.appendChild(element);
-        return element;
-    }
-
-    function addHeading(parent, text) {
-        addText(parent, "h2", text, "resume-section-title");
-    }
-
-    function addSection(parent, heading, value) {
-        if (!value) return;
-
-        addHeading(parent, heading);
-        addText(parent, "p", value, "resume-description");
-    }
-
-    // Profile photo
-    const photo = document.getElementById("profilePhoto").files[0];
-
-    if (photo && photo.type.startsWith("image/")) {
-        const reader = new FileReader();
-
-        reader.onload = function() {
-            const img = document.createElement("img");
-            img.src = reader.result;
-            img.alt = "Profile photo";
-            img.className = "resume-profile-photo";
-            sidebar.prepend(img);
-        };
-
-        reader.readAsDataURL(photo);
-    }
-
-    // Contact details
-    addHeading(sidebar, "CONTACT");
-
-    [
-        ["EMAIL", getValue("resumeEmail")],
-        ["PHONE", getValue("phone")],
-        ["LOCATION", getValue("location")]
-    ].forEach(([label, value]) => {
-        if (value) {
-            addText(sidebar, "h4", label, "resume-small-label");
-            addText(sidebar, "p", value);
-        }
-    });
-
-    // Skills as individual tags
-    const skills = getValue("skills");
-
-    if (skills) {
-        addHeading(sidebar, "TECHNICAL SKILLS");
-
-        const skillList = document.createElement("div");
-        skillList.className = "resume-skill-list";
-
-        skills.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean)
-            .forEach(skill => {
-                addText(skillList, "span", skill, "resume-skill-tag");
-            });
-
-        sidebar.appendChild(skillList);
-    }
-
-    // Main heading
-    addText(main, "h1", getValue("fullName"), "resume-name");
-    addText(main, "p", "PROFESSIONAL PROFILE", "resume-subtitle");
-
-    // Professional summary
-    addSection(main, "PROFESSIONAL SUMMARY", getValue("summary"));
-
-    
-// EDUCATION - SCHOOL TO DEGREE
-
-const educationRecords = [
-    {
-        title: "10th / School Education",
-        institution: getValue("schoolName"),
-        year: getValue("schoolYear"),
-        marks: getValue("schoolMarks")
-    },
-    {
-        title: "PUC / 12th Education",
-        institution: getValue("pucCollege"),
-        year: getValue("pucYear"),
-        marks: getValue("pucMarks")
-    },
-    {
-        title: "Degree / University",
-        institution: getValue("degreeCollege"),
-        year: getValue("graduation"),
-        marks: getValue("degreeMarks")
-    }
-];
-
-const hasEducation = educationRecords.some(record =>
-    record.institution || record.year || record.marks
-);
-
-if (hasEducation) {
-
-    addHeading(sidebar, "EDUCATION");
-
-    educationRecords.forEach(record => {
-
-        if (!record.institution && !record.year && !record.marks) return;
-
-        const card = document.createElement("div");
-        card.className = "resume-education-card";
-
-        card.style.background = "#f5f8f5";
-        card.style.padding = "18px";
-        card.style.marginBottom = "18px";
-        card.style.borderRadius = "8px";
-        card.style.borderLeft = "5px solid #789b80";
-
-        const heading = addText(
-            card, "h3", record.title, "resume-entry-title"
-        );
-
-        if (heading) {
-    heading.style.setProperty("color", "#244b32", "important");
-        }
-
-        const institution = addText(
-            card, "p", record.institution, "education-institution"
-        );
-
-        if (institution) {
-    institution.style.setProperty("color", "#244b32", "important");
-    institution.style.fontWeight = "bold";
-    institution.style.fontSize = "15px";
-}
-
-        const year = addText(
-            card, "p", record.year ? "Year: " + record.year : "",
-            "education-detail"
-        );
-
-       if (year) {
-    year.style.setProperty("color", "#444444", "important");
-}
-
-
-        const marks = addText(
-            card, "p", record.marks ? "CGPA / Percentage: " + record.marks : "",
-            "education-detail"
-        );
-if (marks) {
-    marks.style.setProperty("color", "#444444", "important");
-}
-
-
-        sidebar.appendChild(card);
-    });
-}
-
-// MULTIPLE PROJECTS
-
-const projectBoxes = document.querySelectorAll(
-    "#projectsContainer .project-input-box"
-);
-
-const completedProjects = [];
-
-projectBoxes.forEach(box => {
-
-    const title = box.querySelector(".projectTitle").value.trim();
-    const tech = box.querySelector(".projectTech").value.trim();
-    const description = box.querySelector(".projectDescription").value.trim();
-
-    if (!title && !tech && !description) return;
-
-    completedProjects.push({
-        title: title,
-        tech: tech,
-        description: description
-    });
-
-});
-
-if (completedProjects.length > 0) {
-
-    addHeading(main, "PROJECTS");
-
-    completedProjects.forEach(projectData => {
-
-        const project = document.createElement("div");
-        project.className = "resume-entry";
-
-        addText(project, "h3", projectData.title, "resume-entry-title");
-
-        addText(project, "p", projectData.tech, "resume-entry-place");
-
-        if (projectData.description) {
-
-            const list = document.createElement("ul");
-            list.className = "resume-bullet-list";
-
-            projectData.description.split("\n")
-                .map(line => line.trim())
-                .filter(Boolean)
-                .forEach(line => {
-                    addText(list, "li", line);
-                });
-
-            project.appendChild(list);
-        }
-
-        main.appendChild(project);
-
-    });
-}
-
-// EXPERIENCE / INTERNSHIPS
-
-const experience = getValue("experience");
-
-if (experience) {
-
-    addHeading(main, "EXPERIENCE / INTERNSHIPS");
-
-    const experienceList = document.createElement("ul");
-    experienceList.className = "resume-bullet-list";
-
-    experience.split("\n")
-        .map(line => line.trim())
-        .filter(Boolean)
-        .forEach(line => {
-            addText(experienceList, "li", line);
-        });
-
-    main.appendChild(experienceList);
-}
-layout.appendChild(sidebar);
-layout.appendChild(main);
-preview.appendChild(layout);
-document.getElementById("resumePreview").hidden = false;
-});
-// DOWNLOAD RESUME AS PDF
-
-document.getElementById("downloadResumeBtn").addEventListener("click", function() {
-
-    const resume = document.getElementById("previewContent");
-
-    if (!resume.innerHTML.trim()) {
-        alert("Please generate your resume first!");
-        return;
-    }
-
-    window.print();
-
-});
-</script>
-
+    <!-- Main Split Workspace -->
+    <main class="rb-workspace" id="rbWorkspace" data-mobile-view="editor">
+
+        <!-- LEFT: 15-SECTION EDITOR -->
+        <div class="rb-editor-pane">
+
+            <nav class="rb-section-nav" aria-label="Resume sections">
+                <button type="button" class="rb-nav-pill active" data-jump="sec-personal">1. Personal</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-objective">2. Objective</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-summary">3. Summary</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-education">4. Education</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-tech-skills">5. Tech Skills</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-projects">6. Projects</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-experience">7. Experience</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-certifications">8. Certifications</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-achievements">9. Achievements</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-soft-skills">10. Soft Skills</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-hobbies">11. Hobbies</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-languages">12. Languages</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-extracurricular">13. Activities</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-personal-details">14. Personal Details</button>
+                <button type="button" class="rb-nav-pill" data-jump="sec-declaration">15. Declaration</button>
+            </nav>
+
+            <!-- 1. Personal Information & Contact Details -->
+            <section class="rb-card" id="sec-personal">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">1</span> Personal Information &amp; Contact Details</h2>
+                </div>
+
+                <!-- Profile Photo Uploader -->
+                <div class="rb-photo-box">
+                    <div class="rb-photo-thumb" id="photoThumbBox">
+                        <span class="rb-photo-placeholder">No Photo</span>
+                    </div>
+                    <div class="rb-photo-actions">
+                        <strong style="font-size: 13.5px; color: #30236f;">Profile Photograph (JPG, JPEG, PNG • Max 2 MB)</strong>
+                        <p class="rb-helper" style="margin: 0;">Displayed cleanly without stretching in Classic, Modern &amp; Minimal templates.</p>
+                        <div class="rb-btn-row">
+                            <input type="file" id="profilePhotoInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
+                            <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="uploadPhotoBtn">📷 Upload / Change Photo</button>
+                            <button type="button" class="rb-btn rb-btn-danger rb-btn-sm" id="removePhotoBtn" hidden>🗑 Remove Photo</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rb-grid-2">
+                    <div class="rb-field">
+                        <label for="piFullName">Full Name *</label>
+                        <input type="text" id="piFullName" placeholder="e.g., Ananya Sharma">
+                    </div>
+                    <div class="rb-field">
+                        <label for="piJobTitle">Professional Job Title</label>
+                        <input type="text" id="piJobTitle" placeholder="e.g., Computer Science Student / Aspiring Software Engineer">
+                    </div>
+                    <div class="rb-field">
+                        <label for="piPhone">Phone Number</label>
+                        <input type="tel" id="piPhone" placeholder="e.g., +91 98765 43210">
+                    </div>
+                    <div class="rb-field">
+                        <label for="piEmail">Email Address *</label>
+                        <input type="email" id="piEmail" placeholder="e.g., ananya@example.com">
+                    </div>
+                </div>
+
+                <div class="rb-grid-3">
+                    <div class="rb-field">
+                        <label for="piCity">City</label>
+                        <input type="text" id="piCity" placeholder="e.g., Bengaluru">
+                    </div>
+                    <div class="rb-field">
+                        <label for="piState">State</label>
+                        <input type="text" id="piState" placeholder="e.g., Karnataka">
+                    </div>
+                    <div class="rb-field">
+                        <label for="piCountry">Country</label>
+                        <input type="text" id="piCountry" placeholder="e.g., India">
+                    </div>
+                </div>
+
+                <div class="rb-grid-3">
+                    <div class="rb-field">
+                        <label for="piLinkedin">LinkedIn URL</label>
+                        <input type="url" id="piLinkedin" placeholder="https://linkedin.com/in/username">
+                    </div>
+                    <div class="rb-field">
+                        <label for="piGithub">GitHub URL</label>
+                        <input type="url" id="piGithub" placeholder="https://github.com/username">
+                    </div>
+                    <div class="rb-field">
+                        <label for="piPortfolio">Portfolio URL</label>
+                        <input type="url" id="piPortfolio" placeholder="https://yourportfolio.dev">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Career Objective -->
+            <section class="rb-card" id="sec-objective">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">2</span> Career Objective</h2>
+                </div>
+                <div class="rb-field">
+                    <label for="careerObjective">Career Objective</label>
+                    <textarea id="careerObjective" class="rb-textarea-lg" placeholder="Write your career goal, target role, and what value you aim to bring as a student or fresher..."></textarea>
+                </div>
+            </section>
+
+            <!-- 3. Professional Summary -->
+            <section class="rb-card" id="sec-summary">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">3</span> Professional Summary</h2>
+                </div>
+                <div class="rb-field">
+                    <label for="professionalSummary">Professional Summary</label>
+                    <textarea id="professionalSummary" class="rb-textarea-lg" placeholder="Summarize your education, technical strengths, key projects, interests, and career aspirations..."></textarea>
+                </div>
+            </section>
+
+            <!-- 4. Educational Qualifications -->
+            <section class="rb-card" id="sec-education">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">4</span> Educational Qualifications</h2>
+                    <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="addEducationBtn">+ Add Education</button>
+                </div>
+                <p class="rb-helper">Add B.E. / B.Tech, Bachelor's Degree, Diploma, PUC / 12th, SSLC / 10th, or other qualifications.</p>
+                <div id="educationList" class="rb-entry-list"></div>
+            </section>
+
+            <!-- 5. Technical Skills -->
+            <section class="rb-card" id="sec-tech-skills">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">5</span> Technical Skills</h2>
+                </div>
+                <p class="rb-helper">Select only skills you genuinely know or add your own custom skills.</p>
+                <div id="techSkillsContainer"></div>
+            </section>
+
+            <!-- 6. Projects -->
+            <section class="rb-card" id="sec-projects">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">6</span> Projects</h2>
+                    <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="addProjectBtn">+ Add Project</button>
+                </div>
+                <div id="projectsList" class="rb-entry-list"></div>
+            </section>
+
+            <!-- 7. Internships / Work Experience -->
+            <section class="rb-card" id="sec-experience">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">7</span> Internships / Work Experience</h2>
+                    <div class="rb-btn-row" style="align-items: center;">
+                        <label class="rb-toggle-label">
+                            <input type="checkbox" id="toggleExperience" checked> Show in Resume
+                        </label>
+                        <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="addExperienceBtn">+ Add Experience</button>
+                    </div>
+                </div>
+                <p class="rb-helper">Freshers without experience can uncheck "Show in Resume" to hide this section completely.</p>
+                <div id="experienceList" class="rb-entry-list"></div>
+            </section>
+
+            <!-- 8. Certifications & Certificate Uploads -->
+            <section class="rb-card" id="sec-certifications">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">8</span> Certifications &amp; Document Uploads</h2>
+                    <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="addCertBtn">+ Add Certificate</button>
+                </div>
+                <p class="rb-helper">Upload your actual certificate files (PDF, JPG, JPEG, PNG • Max 5 MB). Your resume PDF lists certificate names &amp; organizations while keeping documents stored privately for preview/download.</p>
+                <div id="certificationsList" class="rb-entry-list"></div>
+            </section>
+
+            <!-- 9. Achievements -->
+            <section class="rb-card" id="sec-achievements">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">9</span> Achievements</h2>
+                    <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="addAchievementBtn">+ Add Achievement</button>
+                </div>
+                <p class="rb-helper">Add awards, hackathons, scholarships, coding contests, and academic accomplishments.</p>
+                <div id="achievementsList" class="rb-entry-list"></div>
+            </section>
+
+            <!-- 10. Soft Skills -->
+            <section class="rb-card" id="sec-soft-skills">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">10</span> Soft Skills</h2>
+                </div>
+                <div id="softSkillsContainer"></div>
+            </section>
+
+            <!-- 11. Hobbies & Interests -->
+            <section class="rb-card" id="sec-hobbies">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">11</span> Hobbies &amp; Interests</h2>
+                </div>
+                <div id="hobbiesContainer"></div>
+            </section>
+
+            <!-- 12. Languages Known -->
+            <section class="rb-card" id="sec-languages">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">12</span> Languages Known</h2>
+                    <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="addLanguageBtn">+ Add Language</button>
+                </div>
+                <div id="languagesList" class="rb-entry-list"></div>
+            </section>
+
+            <!-- 13. Extracurricular Activities -->
+            <section class="rb-card" id="sec-extracurricular">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">13</span> Extracurricular Activities</h2>
+                    <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="addExtraBtn">+ Add Activity</button>
+                </div>
+                <div id="extracurricularList" class="rb-entry-list"></div>
+            </section>
+
+            <!-- 14. Personal Details -->
+            <section class="rb-card" id="sec-personal-details">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">14</span> Personal Details (Optional)</h2>
+                    <label class="rb-toggle-label">
+                        <input type="checkbox" id="togglePersonalDetails" checked> Show in Resume
+                    </label>
+                </div>
+                <div class="rb-grid-3">
+                    <div class="rb-field">
+                        <label for="pdNationality">Nationality</label>
+                        <input type="text" id="pdNationality" placeholder="e.g., Indian">
+                    </div>
+                    <div class="rb-field">
+                        <label for="pdCurrentLocation">Current Location</label>
+                        <input type="text" id="pdCurrentLocation" placeholder="e.g., Bengaluru, India">
+                    </div>
+                    <div class="rb-field">
+                        <label for="pdAdditionalPortfolio">Additional Portfolio URL</label>
+                        <input type="url" id="pdAdditionalPortfolio" placeholder="https://behance.net/username">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 15. Declaration -->
+            <section class="rb-card" id="sec-declaration">
+                <div class="rb-card-header">
+                    <h2 class="rb-card-title"><span class="rb-step-badge">15</span> Declaration (Optional)</h2>
+                    <div class="rb-btn-row" style="align-items: center;">
+                        <label class="rb-toggle-label">
+                            <input type="checkbox" id="toggleDeclaration" checked> Show in Resume
+                        </label>
+                        <button type="button" class="rb-btn rb-btn-outline rb-btn-sm" id="fillStandardDeclBtn">Use Standard Text</button>
+                    </div>
+                </div>
+                <div class="rb-field">
+                    <label for="declText">Declaration Text</label>
+                    <textarea id="declText" placeholder="I hereby declare that all the information provided above is true to the best of my knowledge and belief."></textarea>
+                </div>
+                <div class="rb-grid-3">
+                    <div class="rb-field">
+                        <label for="declPlace">Place</label>
+                        <input type="text" id="declPlace" placeholder="e.g., Bengaluru">
+                    </div>
+                    <div class="rb-field">
+                        <label for="declDate">Date</label>
+                        <input type="text" id="declDate" placeholder="e.g., 12 Dec 2026">
+                    </div>
+                    <div class="rb-field">
+                        <label for="declSignature">Signature Name</label>
+                        <input type="text" id="declSignature" placeholder="Your Full Name">
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- RIGHT: LIVE A4 RESUME PREVIEW -->
+        <aside class="rb-preview-pane" aria-label="Live A4 Resume Preview">
+            <div class="rb-preview-toolbar">
+                <div class="rb-template-pills" role="group" aria-label="Select resume template">
+                    <button type="button" class="rb-tmpl-btn active" data-template="classic">Classic Professional</button>
+                    <button type="button" class="rb-tmpl-btn" data-template="modern">Modern Professional</button>
+                    <button type="button" class="rb-tmpl-btn" data-template="ats">ATS-Friendly</button>
+                    <button type="button" class="rb-tmpl-btn" data-template="minimal">Minimal Student</button>
+                </div>
+
+                <div class="rb-zoom-controls" aria-label="Preview zoom controls">
+                    <button type="button" class="rb-zoom-btn active" data-zoom="fit">Fit</button>
+                    <button type="button" class="rb-zoom-btn" data-zoom="0.75">75%</button>
+                    <button type="button" class="rb-zoom-btn" data-zoom="1">100%</button>
+                    <button type="button" class="rb-zoom-btn" data-zoom="1.25">125%</button>
+                </div>
+            </div>
+
+            <div class="rb-preview-note" id="previewTemplateNote">
+                A4 Portrait (210 × 297 mm) • Pure White Background • Updates live as you type
+            </div>
+
+            <div class="a4-viewport" id="a4Viewport">
+                <div class="a4-scale-frame" id="a4ScaleFrame">
+                    <div class="a4-sheet template-classic" id="a4Sheet"></div>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Certificate File Preview Modal -->
+    <div class="rb-modal-backdrop" id="certModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="certModalTitle">
+        <div class="rb-modal">
+            <div class="rb-modal-header">
+                <strong id="certModalTitle">Certificate Preview</strong>
+                <div class="rb-btn-row">
+                    <a id="certModalDownload" class="rb-btn rb-btn-secondary rb-btn-sm" href="#" download>⬇ Download</a>
+                    <button type="button" class="rb-btn rb-btn-outline rb-btn-sm" id="certModalClose">Close ✕</button>
+                </div>
+            </div>
+            <div class="rb-modal-body" id="certModalBody"></div>
+        </div>
+    </div>
+
+    <script id="rbBootstrapData" type="application/json">
+        {{ {
+            "studentName": student_name,
+            "studentEmail": student_email,
+            "resumes": initial_resumes
+        } | tojson }}
+    </script>
+    <script src="{{ url_for('static', filename='js/resume_builder.js') }}"></script>
 </body>
 </html>

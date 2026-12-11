@@ -191,6 +191,18 @@
         </div>
 
         <div class="admin-stat-card">
+            <div class="admin-stat-icon">🆕</div>
+            <p>New Registrations Today</p>
+            <h2>{{ new_today_students }}</h2>
+        </div>
+
+        <div class="admin-stat-card">
+            <div class="admin-stat-icon">✅</div>
+            <p>Active Accounts</p>
+            <h2>{{ active_students }}</h2>
+        </div>
+
+        <div class="admin-stat-card">
             <div class="admin-stat-icon">🛡️</div>
             <p>Website Role</p>
             <h2>Administrator</h2>
@@ -439,6 +451,11 @@
             <h2>Your Skill Gap Report 📊</h2>
             <div id="skillGapContent"></div>
         </div>
+    </div>
+
+    <div class="interview-setup-card" id="skillGapHistoryCard" style="margin-top: 20px;">
+        <h2>Saved Skill Gap History 🕒</h2>
+        <div id="skillGapHistoryList"><p>Loading saved skill gap analyses...</p></div>
     </div>
 
 </section>
@@ -1334,6 +1351,34 @@ function showSkillGap() {
 
     // Show Skill Gap Analyzer
     document.getElementById("skillGapView").style.display = "block";
+    loadSkillGapHistory();
+}
+
+async function loadSkillGapHistory() {
+    const box = document.getElementById("skillGapHistoryList");
+    if (!box) return;
+    try {
+        const res = await fetch("/api/skill-gap");
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            box.innerHTML = "<p>Could not load saved history.</p>";
+            return;
+        }
+        if (!data.history || !data.history.length) {
+            box.innerHTML = "<p>No saved skill gap analyses yet.</p>";
+            return;
+        }
+        const ul = document.createElement("ul");
+        data.history.forEach(item => {
+            const li = document.createElement("li");
+            li.style.marginBottom = "8px";
+            li.textContent = `${item.target_role} — ${item.match_percentage}% match (Missing: ${(item.missing_skills || []).join(", ") || "None"})`;
+            ul.appendChild(li);
+        });
+        box.replaceChildren(ul);
+    } catch (e) {
+        box.innerHTML = "<p>Could not load saved history.</p>";
+    }
 }
 
 function showProfile() {
@@ -1586,6 +1631,18 @@ document.getElementById("skillGapForm").addEventListener("submit", function(even
         behavior: "smooth",
         block: "start"
     });
+
+    fetch("/api/skill-gap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            target_role: role,
+            current_skills: userSkills,
+            matched_skills: matched,
+            missing_skills: missing,
+            match_percentage: percentage
+        })
+    }).then(() => loadSkillGapHistory()).catch(() => {});
 
 });
 

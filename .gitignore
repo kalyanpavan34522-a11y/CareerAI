@@ -21,3 +21,15 @@ __pycache__/
 desktop.ini
 *.log
 
+# Local private uploaded resume files
+uploads/
+test_*.db
+
+
+# Private uploads and database backups
+uploads/
+*.sqlite
+*.sqlite3
+*.bak
+*.backup
+*.dump

@@ -19,13 +19,18 @@ from itsdangerous import (
     BadSignature
 )
 
+import math
+import re
+from io import BytesIO
 from flask import (
     Flask, request, jsonify, session,
-    render_template, redirect, url_for, flash
+    render_template, redirect, url_for, flash, Response
 )
 
 import db
 import ai_service
+import storage_service
+import resume_pdf
 
 try:
     from authlib.integrations.flask_client import OAuth
@@ -54,6 +59,13 @@ from werkzeug.security import (
 )
 
 app = Flask(__name__)
+
+# Cap multipart request body to 16 MB and harden session cookies
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+if os.environ.get("RENDER"):
+    app.config["SESSION_COOKIE_SECURE"] = True
 
 # Apply ProxyFix for correct scheme/host resolution behind reverse proxies (e.g. Render)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
@@ -163,9 +175,10 @@ def home():
 
         user = db.get_user_by_email(email)
 
-        if user and check_password_hash(user["password"], password):
+        if user and user.get("password") and check_password_hash(user["password"], password):
             role = get_role(user["email"])
             db.update_user_role(user["id"], role)
+            db.update_user_last_login(user["id"])
 
             session.clear()
             session["student_id"] = user["id"]
@@ -295,6 +308,7 @@ def google_callback():
         if user:
             role = get_role(user["email"])
             db.update_user_role(user["id"], role)
+            db.update_user_last_login(user["id"])
             if picture and picture != user.get("profile_picture"):
                 db.update_user_profile_picture(user["id"], picture)
             user = db.get_user_by_google_sub(google_sub)
@@ -319,6 +333,7 @@ def google_callback():
 
                 role = get_role(email)
                 db.update_user_role(existing_user["id"], role)
+                db.update_user_last_login(existing_user["id"])
                 user = db.get_user_by_email(email)
             else:
                 # 3. Create new user with Google account info
@@ -440,13 +455,425 @@ def admin_required():
     return "student_id" in session and session.get("role") == "admin"
 
 
+def _serialize_file_record(file_rec):
+    if not file_rec:
+        return None
+    fid = file_rec["id"]
+    return {
+        "id": fid,
+        "file_kind": file_rec.get("file_kind"),
+        "original_name": file_rec.get("original_name"),
+        "mime_type": file_rec.get("mime_type"),
+        "file_size": file_rec.get("file_size"),
+        "storage_backend": file_rec.get("storage_backend"),
+        "preview_url": url_for("serve_resume_file", file_id=fid),
+        "download_url": url_for("serve_resume_file", file_id=fid, download=1),
+        "created_at": file_rec.get("created_at"),
+    }
+
+
+def _enrich_resume_payload(resume, student_id):
+    if not resume:
+        return None
+    photo_file_id = resume.get("photo_file_id")
+    photo_url = None
+    if photo_file_id:
+        photo_rec = db.get_resume_file_by_id(photo_file_id, student_id)
+        if photo_rec:
+            photo_url = url_for("serve_resume_file", file_id=photo_rec["id"])
+        else:
+            photo_file_id = None
+
+    data = resume.get("data") or {}
+    certs = data.get("certifications")
+    if isinstance(certs, list):
+        for cert in certs:
+            if isinstance(cert, dict) and cert.get("file_id"):
+                f_rec = db.get_resume_file_by_id(cert["file_id"], student_id)
+                if f_rec:
+                    cert["file_name"] = f_rec.get("original_name")
+                    cert["file_mime"] = f_rec.get("mime_type")
+                    cert["file_size"] = f_rec.get("file_size")
+                    cert["preview_url"] = url_for("serve_resume_file", file_id=f_rec["id"])
+                    cert["download_url"] = url_for("serve_resume_file", file_id=f_rec["id"], download=1)
+                else:
+                    cert["file_id"] = None
+                    cert["preview_url"] = None
+                    cert["download_url"] = None
+
+    return {
+        "id": resume["id"],
+        "title": resume.get("title") or "My Resume",
+        "template": resume.get("template") or "classic",
+        "is_draft": bool(resume.get("is_draft")),
+        "photo_file_id": photo_file_id,
+        "photo_url": photo_url,
+        "data": data,
+        "created_at": resume.get("created_at"),
+        "updated_at": resume.get("updated_at"),
+    }
+
+
+def _sanitize_resume_data(raw_data, student_id):
+    if not isinstance(raw_data, dict):
+        return {}
+    # Verify any referenced certificate file_ids actually belong to this student
+    certs = raw_data.get("certifications")
+    if isinstance(certs, list):
+        cleaned_certs = []
+        for cert in certs:
+            if not isinstance(cert, dict):
+                continue
+            item = dict(cert)
+            fid = item.get("file_id")
+            if fid:
+                try:
+                    fid_int = int(fid)
+                    rec = db.get_resume_file_by_id(fid_int, student_id)
+                    if rec and rec.get("file_kind") == "certificate":
+                        item["file_id"] = fid_int
+                        item["file_name"] = rec.get("original_name")
+                        item["file_mime"] = rec.get("mime_type")
+                        item["file_size"] = rec.get("file_size")
+                    else:
+                        item["file_id"] = None
+                except (TypeError, ValueError):
+                    item["file_id"] = None
+            cleaned_certs.append(item)
+        raw_data["certifications"] = cleaned_certs
+    return raw_data
+
+
+def _safe_pdf_filename(resume_data, resume_title="CareerAI_Resume"):
+    pi = (resume_data or {}).get("personal_info") or {}
+    base = (pi.get("full_name") or resume_title or "CareerAI_Resume").strip()
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", base).strip("_")
+    if not cleaned:
+        cleaned = "CareerAI_Resume"
+    return f"{cleaned[:60]}_Resume.pdf"
+
+
 @app.route("/resume-builder")
 def resume_builder():
     if "student_id" not in session:
         flash("Please log in first.")
         return redirect(url_for("home"))
 
-    return render_template("resume_builder.html", student_name=session["student_name"])
+    student_id = session["student_id"]
+    resumes = [
+        _enrich_resume_payload(r, student_id)
+        for r in db.get_resumes_by_student(student_id)
+    ]
+
+    return render_template(
+        "resume_builder.html",
+        student_name=session.get("student_name", "Student"),
+        student_email=session.get("student_email", ""),
+        initial_resumes=resumes,
+        storage_backend="supabase" if storage_service.is_supabase_storage_configured() else "local",
+    )
+
+
+@app.route("/api/resumes", methods=["GET"])
+def api_list_resumes():
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    resumes = [_enrich_resume_payload(r, student_id) for r in db.get_resumes_by_student(student_id)]
+    return jsonify({"success": True, "resumes": resumes})
+
+
+@app.route("/api/resumes", methods=["POST"])
+def api_create_resume():
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    payload = request.get_json(silent=True) or {}
+
+    title = str(payload.get("title") or "My Resume").strip()[:120] or "My Resume"
+    template = str(payload.get("template") or "classic").strip().lower()
+    if template not in resume_pdf.VALID_TEMPLATES:
+        template = "classic"
+    is_draft = bool(payload.get("is_draft", True))
+    data = _sanitize_resume_data(payload.get("data") or {}, student_id)
+
+    photo_file_id = payload.get("photo_file_id")
+    if photo_file_id is not None:
+        try:
+            photo_file_id = int(photo_file_id)
+            rec = db.get_resume_file_by_id(photo_file_id, student_id)
+            if not rec or rec.get("file_kind") != "photo":
+                photo_file_id = None
+        except (TypeError, ValueError):
+            photo_file_id = None
+
+    created = db.create_resume(
+        student_id=student_id,
+        title=title,
+        template=template,
+        is_draft=is_draft,
+        data=data,
+        photo_file_id=photo_file_id,
+    )
+    if not created:
+        return jsonify({"success": False, "message": "Could not create resume."}), 500
+
+    # Link any uploaded files to this resume
+    if photo_file_id:
+        db.attach_file_to_resume(photo_file_id, created["id"], student_id)
+    for cert in (data.get("certifications") or []):
+        if isinstance(cert, dict) and cert.get("file_id"):
+            db.attach_file_to_resume(cert["file_id"], created["id"], student_id)
+
+    return jsonify({"success": True, "resume": _enrich_resume_payload(created, student_id)}), 201
+
+
+@app.route("/api/resumes/<int:resume_id>", methods=["GET"])
+def api_get_resume(resume_id):
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    resume = db.get_resume_by_id(resume_id, student_id)
+    if not resume:
+        return jsonify({"success": False, "message": "Resume not found."}), 404
+    return jsonify({"success": True, "resume": _enrich_resume_payload(resume, student_id)})
+
+
+@app.route("/api/resumes/<int:resume_id>", methods=["PUT"])
+def api_update_resume(resume_id):
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    existing = db.get_resume_by_id(resume_id, student_id)
+    if not existing:
+        return jsonify({"success": False, "message": "Resume not found."}), 404
+
+    payload = request.get_json(silent=True) or {}
+    kwargs = {}
+    if "title" in payload:
+        kwargs["title"] = str(payload.get("title") or "My Resume").strip()[:120] or "My Resume"
+    if "template" in payload:
+        tmpl = str(payload.get("template") or "classic").strip().lower()
+        kwargs["template"] = tmpl if tmpl in resume_pdf.VALID_TEMPLATES else "classic"
+    if "is_draft" in payload:
+        kwargs["is_draft"] = bool(payload.get("is_draft"))
+    if "data" in payload:
+        kwargs["data"] = _sanitize_resume_data(payload.get("data") or {}, student_id)
+    if "photo_file_id" in payload:
+        pid = payload.get("photo_file_id")
+        if pid is None:
+            kwargs["photo_file_id"] = None
+        else:
+            try:
+                pid_int = int(pid)
+                rec = db.get_resume_file_by_id(pid_int, student_id)
+                if rec and rec.get("file_kind") == "photo":
+                    kwargs["photo_file_id"] = pid_int
+            except (TypeError, ValueError):
+                pass
+
+    updated = db.update_resume(resume_id, student_id, **kwargs)
+    if not updated:
+        return jsonify({"success": False, "message": "Could not update resume."}), 500
+
+    # Attach any newly added file IDs to this resume
+    if updated.get("photo_file_id"):
+        db.attach_file_to_resume(updated["photo_file_id"], resume_id, student_id)
+    for cert in ((updated.get("data") or {}).get("certifications") or []):
+        if isinstance(cert, dict) and cert.get("file_id"):
+            db.attach_file_to_resume(cert["file_id"], resume_id, student_id)
+
+    return jsonify({"success": True, "resume": _enrich_resume_payload(updated, student_id)})
+
+
+@app.route("/api/resumes/<int:resume_id>", methods=["DELETE"])
+def api_delete_resume(resume_id):
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    existing = db.get_resume_by_id(resume_id, student_id)
+    if not existing:
+        return jsonify({"success": False, "message": "Resume not found."}), 404
+
+    files = db.get_resume_files_by_resume(resume_id, student_id)
+    deleted = db.delete_resume(resume_id, student_id)
+    if not deleted:
+        return jsonify({"success": False, "message": "Could not delete resume."}), 500
+    for f_rec in files:
+        storage_service.delete_file_completely(f_rec["id"], student_id)
+    return jsonify({"success": True, "message": "Resume deleted."})
+
+
+@app.route("/api/resume/photo", methods=["POST"])
+def api_upload_resume_photo():
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    file_obj = request.files.get("photo")
+    resume_id_raw = request.form.get("resume_id")
+    resume_id = None
+    existing_resume = None
+    if resume_id_raw:
+        try:
+            resume_id = int(resume_id_raw)
+            existing_resume = db.get_resume_by_id(resume_id, student_id)
+            if not existing_resume:
+                return jsonify({"success": False, "message": "Resume not found."}), 404
+        except (TypeError, ValueError):
+            resume_id = None
+
+    try:
+        record = storage_service.store_file(student_id, resume_id, "photo", file_obj)
+    except storage_service.FileValidationError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
+    except storage_service.StorageServiceError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 500
+
+    # Only update resume & remove old photo after new upload succeeds
+    if existing_resume:
+        old_photo_id = existing_resume.get("photo_file_id")
+        db.update_resume(resume_id, student_id, photo_file_id=record["id"])
+        if old_photo_id and old_photo_id != record["id"]:
+            storage_service.delete_file_completely(old_photo_id, student_id)
+
+    return jsonify({"success": True, "file": _serialize_file_record(record)}), 201
+
+
+@app.route("/api/resume/certificates", methods=["POST"])
+def api_upload_resume_certificate():
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    file_obj = request.files.get("certificate")
+    resume_id_raw = request.form.get("resume_id")
+    replace_file_id_raw = request.form.get("replace_file_id")
+
+    resume_id = None
+    if resume_id_raw:
+        try:
+            resume_id = int(resume_id_raw)
+            if not db.get_resume_by_id(resume_id, student_id):
+                return jsonify({"success": False, "message": "Resume not found."}), 404
+        except (TypeError, ValueError):
+            resume_id = None
+
+    try:
+        record = storage_service.store_file(student_id, resume_id, "certificate", file_obj)
+    except storage_service.FileValidationError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
+    except storage_service.StorageServiceError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 500
+
+    if replace_file_id_raw:
+        try:
+            old_fid = int(replace_file_id_raw)
+            if old_fid != record["id"]:
+                storage_service.delete_file_completely(old_fid, student_id)
+        except (TypeError, ValueError):
+            pass
+
+    return jsonify({"success": True, "file": _serialize_file_record(record)}), 201
+
+
+@app.route("/api/resume/files/<int:file_id>", methods=["GET"])
+def serve_resume_file(file_id):
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    file_rec = db.get_resume_file_by_id(file_id, student_id)
+    if not file_rec:
+        return jsonify({"success": False, "message": "File not found or access denied."}), 404
+
+    try:
+        raw_bytes = storage_service.read_file_bytes(file_rec)
+    except storage_service.StorageServiceError as exc:
+        return jsonify({"success": False, "message": str(exc)}), 500
+
+    if raw_bytes is None:
+        return jsonify({"success": False, "message": "Stored file is missing."}), 404
+
+    as_download = request.args.get("download") in ("1", "true", "yes")
+    disp = "attachment" if as_download else "inline"
+    filename = storage_service.sanitize_display_filename(file_rec.get("original_name"), "document")
+    resp = Response(raw_bytes, mimetype=file_rec.get("mime_type") or "application/octet-stream")
+    resp.headers["Content-Disposition"] = f'{disp}; filename="{filename}"'
+    resp.headers["Cache-Control"] = "private, no-store"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
+
+
+@app.route("/api/resume/files/<int:file_id>", methods=["DELETE"])
+def api_delete_resume_file(file_id):
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    file_rec = db.get_resume_file_by_id(file_id, student_id)
+    if not file_rec:
+        return jsonify({"success": False, "message": "File not found or access denied."}), 404
+
+    if file_rec.get("file_kind") == "photo" and file_rec.get("resume_id"):
+        res = db.get_resume_by_id(file_rec["resume_id"], student_id)
+        if res and res.get("photo_file_id") == file_id:
+            db.update_resume(res["id"], student_id, photo_file_id=None)
+
+    storage_service.delete_file_completely(file_id, student_id)
+    return jsonify({"success": True, "message": "File deleted."})
+
+
+@app.route("/api/resume/pdf", methods=["POST"])
+def api_generate_resume_pdf():
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    payload = request.get_json(silent=True) or {}
+    data = payload.get("data") or {}
+    template = str(payload.get("template") or "classic").strip().lower()
+    title = str(payload.get("title") or "CareerAI_Resume").strip()
+
+    photo_bytes = None
+    photo_file_id = payload.get("photo_file_id")
+    if photo_file_id:
+        try:
+            pid = int(photo_file_id)
+            rec = db.get_resume_file_by_id(pid, student_id)
+            if rec and rec.get("file_kind") == "photo":
+                photo_bytes = storage_service.read_file_bytes(rec)
+        except Exception:
+            photo_bytes = None
+
+    pdf_bytes = resume_pdf.generate_resume_pdf(data, template=template, photo_bytes=photo_bytes)
+    filename = _safe_pdf_filename(data, title)
+    resp = Response(pdf_bytes, mimetype="application/pdf")
+    resp.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    resp.headers["Cache-Control"] = "private, no-store"
+    return resp
+
+
+@app.route("/api/resumes/<int:resume_id>/pdf", methods=["GET"])
+def api_download_saved_resume_pdf(resume_id):
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+    resume = db.get_resume_by_id(resume_id, student_id)
+    if not resume:
+        return jsonify({"success": False, "message": "Resume not found."}), 404
+
+    photo_bytes = None
+    if resume.get("photo_file_id"):
+        rec = db.get_resume_file_by_id(resume["photo_file_id"], student_id)
+        if rec and rec.get("file_kind") == "photo":
+            photo_bytes = storage_service.read_file_bytes(rec)
+
+    pdf_bytes = resume_pdf.generate_resume_pdf(
+        resume.get("data") or {},
+        template=resume.get("template") or "classic",
+        photo_bytes=photo_bytes,
+    )
+    filename = _safe_pdf_filename(resume.get("data") or {}, resume.get("title") or "CareerAI_Resume")
+    resp = Response(pdf_bytes, mimetype="application/pdf")
+    resp.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    resp.headers["Cache-Control"] = "private, no-store"
+    return resp
 
 
 @app.route("/resume-analyzer", methods=["GET", "POST"])
@@ -566,6 +993,20 @@ def resume_analyzer():
             if not suggestions:
                 suggestions.append("Your resume contains the main sections checked. Review formatting and tailor it to each job.")
 
+            try:
+                db.save_resume_analysis(
+                    session["student_id"],
+                    resume_file.filename,
+                    match_score,
+                    quality_score,
+                    matched_keywords,
+                    missing_keywords,
+                )
+            except Exception:
+                app.logger.warning("Could not persist resume analyzer history.")
+
+            analysis_history = db.get_resume_analysis_history(session["student_id"])
+
             return render_template(
                 "resume_analyzer.html",
                 student_name=session["student_name"],
@@ -575,14 +1016,21 @@ def resume_analyzer():
                 suggestions=suggestions,
                 quality_checks=quality_checks,
                 quality_score=quality_score,
-                analysis_done=True
+                analysis_done=True,
+                analysis_history=analysis_history,
             )
 
         except Exception:
             flash("Unable to read this PDF. Please try another file.")
             return redirect(url_for("resume_analyzer"))
 
-    return render_template("resume_analyzer.html", student_name=session["student_name"], analysis_done=False)
+    analysis_history = db.get_resume_analysis_history(session["student_id"])
+    return render_template(
+        "resume_analyzer.html",
+        student_name=session["student_name"],
+        analysis_done=False,
+        analysis_history=analysis_history,
+    )
 
 
 @app.route("/feedback", methods=["GET", "POST"])
@@ -661,13 +1109,19 @@ def dashboard():
     if user and user.get("profile_picture") and not session.get("profile_picture"):
         session["profile_picture"] = user["profile_picture"]
 
-    total_students = db.get_student_count() if admin_required() else 0
+    admin_stats = db.get_admin_student_stats() if admin_required() else {
+        "total_students": 0,
+        "new_today": 0,
+        "active_accounts": 0,
+    }
 
     return render_template(
         "dashboard.html",
         student_name=session.get("student_name", "Student"),
         is_admin=admin_required(),
-        total_students=total_students,
+        total_students=admin_stats["total_students"],
+        new_today_students=admin_stats["new_today"],
+        active_students=admin_stats["active_accounts"],
         user=user
     )
 
@@ -678,13 +1132,101 @@ def admin_students():
         flash("You are not authorized to access this page.")
         return redirect(url_for("dashboard"))
 
-    students = db.get_all_students()
+    search_query = request.args.get("q", "").strip()
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+    except (TypeError, ValueError):
+        page = 1
+    try:
+        per_page = min(200, max(10, int(request.args.get("per_page", 50))))
+    except (TypeError, ValueError):
+        per_page = 50
+
+    stats = db.get_admin_student_stats()
+    filtered_students = db.get_all_students(search=search_query)
+    total_filtered = len(filtered_students)
+    total_pages = max(1, math.ceil(total_filtered / per_page))
+    if page > total_pages:
+        page = total_pages
+    start = (page - 1) * per_page
+    paginated_students = filtered_students[start:start + per_page]
 
     return render_template(
         "admin_students.html",
-        students=students,
-        student_name=session["student_name"]
+        students=paginated_students,
+        student_name=session["student_name"],
+        stats=stats,
+        search_query=search_query,
+        page=page,
+        per_page=per_page,
+        total_filtered=total_filtered,
+        total_pages=total_pages,
     )
+
+
+@app.route("/api/admin/students", methods=["GET"])
+def api_admin_students():
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    if not admin_required():
+        return jsonify({"success": False, "message": "Administrator access required."}), 403
+
+    search_query = request.args.get("q", "").strip()
+    page_arg = request.args.get("page")
+    per_page_arg = request.args.get("per_page")
+
+    stats = db.get_admin_student_stats()
+    all_filtered = db.get_all_students(search=search_query)
+    total_filtered = len(all_filtered)
+
+    if page_arg is not None:
+        try:
+            page = max(1, int(page_arg))
+            per_page = min(500, max(1, int(per_page_arg or 50)))
+        except (TypeError, ValueError):
+            page, per_page = 1, 50
+        start = (page - 1) * per_page
+        items = all_filtered[start:start + per_page]
+    else:
+        page = 1
+        per_page = total_filtered or 1
+        items = all_filtered
+
+    return jsonify({
+        "success": True,
+        "stats": stats,
+        "total_filtered": total_filtered,
+        "page": page,
+        "per_page": per_page,
+        "students": items,
+    })
+
+
+@app.route("/api/skill-gap", methods=["GET", "POST"])
+def api_skill_gap():
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    student_id = session["student_id"]
+
+    if request.method == "POST":
+        payload = request.get_json(silent=True) or {}
+        target_role = str(payload.get("target_role") or "").strip()
+        if not target_role:
+            return jsonify({"success": False, "message": "Target role is required."}), 400
+        current_skills = payload.get("current_skills") or []
+        matched_skills = payload.get("matched_skills") or []
+        missing_skills = payload.get("missing_skills") or []
+        try:
+            match_percentage = int(payload.get("match_percentage") or 0)
+        except (TypeError, ValueError):
+            match_percentage = 0
+        record = db.save_skill_gap_analysis(
+            student_id, target_role, current_skills, matched_skills, missing_skills, match_percentage
+        )
+        return jsonify({"success": True, "record": record}), 201
+
+    history = db.get_skill_gap_history(student_id)
+    return jsonify({"success": True, "history": history})
 
 
 @app.route("/logout")
