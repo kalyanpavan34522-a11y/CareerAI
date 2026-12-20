@@ -1,4 +1,6 @@
 from io import BytesIO
+import os
+import textwrap
 from xml.sax.saxutils import escape
 
 from PIL import Image as PILImage, ImageDraw, ImageOps
@@ -8,6 +10,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     HRFlowable,
     Image as RLImage,
@@ -18,6 +21,7 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from pypdf import PdfReader, PdfWriter
 
 VALID_TEMPLATES = {"classic", "modern", "ats", "minimal"}
 
@@ -30,6 +34,216 @@ COLOR_DIVIDER = colors.HexColor("#D1D5DB")
 COLOR_LIGHT_BORDER = colors.HexColor("#E5E7EB")
 COLOR_ACCENT = colors.HexColor("#5B3CC4")
 COLOR_ACCENT_SOFT = colors.HexColor("#7C5CE6")
+
+# Keep certificate appending bounded for predictable memory use on web servers.
+MAX_CERTIFICATE_FILES = 10
+MAX_CERTIFICATE_TOTAL_BYTES = 20 * 1024 * 1024
+MAX_CERTIFICATE_PAGES_PER_PDF = 40
+MAX_CERTIFICATE_TOTAL_PAGES = 100
+
+
+class CertificateAttachmentError(ValueError):
+    """Raised when an uploaded certificate cannot safely be appended to a resume."""
+
+
+def _certificate_image_to_pdf(image_bytes, filename):
+    """Convert one validated certificate image into a clean, A4 PDF page."""
+    try:
+        with PILImage.open(BytesIO(image_bytes)) as source:
+            image = ImageOps.exif_transpose(source)
+            # Use the first frame for animated/multi-frame formats if encountered.
+            if getattr(image, "is_animated", False):
+                image.seek(0)
+            image.load()
+            if image.mode in ("RGBA", "LA") or "transparency" in image.info:
+                rgba = image.convert("RGBA")
+                white = PILImage.new("RGB", rgba.size, "white")
+                white.paste(rgba, mask=rgba.getchannel("A"))
+                image = white
+            else:
+                image = image.convert("RGB")
+
+            page_w, page_h = A4
+            margin = 15 * mm
+            header_h = 18 * mm
+            available_w = page_w - 2 * margin
+            available_h = page_h - 2 * margin - header_h
+            img_w, img_h = image.size
+            scale = min(available_w / img_w, available_h / img_h)
+            draw_w, draw_h = img_w * scale, img_h * scale
+            x = (page_w - draw_w) / 2
+            y = margin + (available_h - draw_h) / 2
+
+            output = BytesIO()
+            pdf = canvas.Canvas(output, pagesize=A4, pageCompression=1)
+            pdf.setTitle(f"Certificate - {os.path.basename(filename or 'Uploaded certificate')}")
+            pdf.setFillColor(COLOR_ACCENT)
+            pdf.setFont("Helvetica-Bold", 12)
+            label = os.path.basename(filename or "Uploaded certificate")
+            # Keep the heading within the printable width.
+            label = label if len(label) <= 85 else label[:82] + "..."
+            pdf.drawString(margin, page_h - margin - 4 * mm, label)
+            pdf.setStrokeColor(COLOR_LIGHT_BORDER)
+            pdf.setLineWidth(0.6)
+            pdf.line(margin, page_h - margin - 8 * mm, page_w - margin, page_h - margin - 8 * mm)
+            pdf.drawImage(
+                ImageReader(image),
+                x,
+                y,
+                width=draw_w,
+                height=draw_h,
+                preserveAspectRatio=True,
+                mask="auto",
+            )
+            pdf.showPage()
+            pdf.save()
+            return output.getvalue()
+    except CertificateAttachmentError:
+        raise
+    except Exception as exc:
+        raise CertificateAttachmentError(
+            f"The uploaded certificate image '{os.path.basename(filename or 'document')}' could not be added to the PDF. Please upload it again as JPG or PNG."
+        ) from exc
+
+
+def _certificate_index_to_pdf(attachments):
+    """Create an index page that clearly separates the resume from attachments."""
+    output = BytesIO()
+    page_w, page_h = A4
+    margin = 18 * mm
+    pdf = canvas.Canvas(output, pagesize=A4, pageCompression=1)
+    pdf.setTitle("CareerAI Certificate Attachments")
+
+    def start_page():
+        pdf.setFillColor(COLOR_ACCENT)
+        pdf.setFont("Helvetica-Bold", 19)
+        pdf.drawString(margin, page_h - margin, "Certificate Attachments")
+        pdf.setFillColor(COLOR_MUTED)
+        pdf.setFont("Helvetica", 9)
+        pdf.drawString(margin, page_h - margin - 17, "The following original documents are attached after the resume.")
+        pdf.setStrokeColor(COLOR_DIVIDER)
+        pdf.line(margin, page_h - margin - 25, page_w - margin, page_h - margin - 25)
+        return page_h - margin - 48
+
+    y = start_page()
+    for index, item in enumerate(attachments, start=1):
+        name = os.path.basename(str(item.get("filename") or f"Certificate {index}"))
+        wrapped = textwrap.wrap(name, width=76) or [name]
+        required_h = max(17, len(wrapped) * 13 + 5)
+        if y - required_h < margin:
+            pdf.showPage()
+            y = start_page()
+        pdf.setFillColor(COLOR_BLACK)
+        pdf.setFont("Helvetica-Bold", 10)
+        pdf.drawString(margin, y, f"{index}.")
+        pdf.setFont("Helvetica", 10)
+        for line_no, line in enumerate(wrapped):
+            pdf.drawString(margin + 20, y - line_no * 13, line)
+        y -= required_h
+
+    pdf.save()
+    return output.getvalue()
+
+
+def append_certificate_documents(resume_pdf_bytes, attachments):
+    """Append owned certificate PDFs and images after the generated resume.
+
+    Each attachment must provide ``filename``, ``mime_type`` and ``bytes``.
+    PDF pages retain their original page sizes; JPG/PNG images are placed on A4
+    pages without stretching. The caller is responsible for checking ownership
+    of each file before passing its bytes here.
+    """
+    attachments = attachments if isinstance(attachments, list) else []
+    if not attachments:
+        return resume_pdf_bytes
+    if len(attachments) > MAX_CERTIFICATE_FILES:
+        raise CertificateAttachmentError(
+            f"A resume can include up to {MAX_CERTIFICATE_FILES} uploaded certificate files. Remove extra files and try again."
+        )
+
+    total_bytes = 0
+    prepared = []
+    total_pages = 0
+    for item in attachments:
+        raw_bytes = item.get("bytes") if isinstance(item, dict) else None
+        if not isinstance(raw_bytes, (bytes, bytearray)) or not raw_bytes:
+            continue
+        raw_bytes = bytes(raw_bytes)
+        total_bytes += len(raw_bytes)
+        if total_bytes > MAX_CERTIFICATE_TOTAL_BYTES:
+            raise CertificateAttachmentError(
+                "The combined certificate attachments exceed 20 MB. Reduce the file sizes and try again."
+            )
+
+        filename = os.path.basename(str(item.get("filename") or "certificate"))
+        mime_type = str(item.get("mime_type") or "").lower()
+        extension = os.path.splitext(filename)[1].lower()
+
+        if mime_type == "application/pdf" or extension == ".pdf":
+            try:
+                reader = PdfReader(BytesIO(raw_bytes), strict=False)
+                if reader.is_encrypted:
+                    raise CertificateAttachmentError(
+                        f"The certificate '{filename}' is password-protected. Upload an unlocked PDF."
+                    )
+                page_count = len(reader.pages)
+                if page_count < 1:
+                    raise CertificateAttachmentError(f"The certificate '{filename}' has no pages.")
+                if page_count > MAX_CERTIFICATE_PAGES_PER_PDF:
+                    raise CertificateAttachmentError(
+                        f"The certificate '{filename}' has more than {MAX_CERTIFICATE_PAGES_PER_PDF} pages. Please upload a shorter PDF."
+                    )
+                prepared.append(("pdf", reader, filename))
+                total_pages += page_count
+            except CertificateAttachmentError:
+                raise
+            except Exception as exc:
+                raise CertificateAttachmentError(
+                    f"The uploaded certificate '{filename}' is not a readable PDF. Please upload it again."
+                ) from exc
+        elif mime_type in ("image/jpeg", "image/png") or extension in (".jpg", ".jpeg", ".png"):
+            image_pdf = _certificate_image_to_pdf(raw_bytes, filename)
+            prepared.append(("pdf", PdfReader(BytesIO(image_pdf), strict=False), filename))
+            total_pages += 1
+        else:
+            raise CertificateAttachmentError(
+                f"The certificate '{filename}' has an unsupported format. Use PDF, JPG or PNG."
+            )
+
+        if total_pages > MAX_CERTIFICATE_TOTAL_PAGES:
+            raise CertificateAttachmentError(
+                f"The certificate attachments exceed {MAX_CERTIFICATE_TOTAL_PAGES} pages in total. Reduce the documents and try again."
+            )
+
+    if not prepared:
+        return resume_pdf_bytes
+
+    try:
+        writer = PdfWriter()
+        writer.append(PdfReader(BytesIO(resume_pdf_bytes), strict=False))
+        index_reader = PdfReader(BytesIO(_certificate_index_to_pdf([
+            {"filename": item[2]} for item in prepared
+        ])), strict=False)
+        for page in index_reader.pages:
+            writer.add_page(page)
+
+        for _kind, reader, _filename in prepared:
+            for source_page in reader.pages:
+                # Uploaded certificates are documents, not interactive forms;
+                # discard annotations to avoid carrying active links/widgets.
+                if "/Annots" in source_page:
+                    del source_page["/Annots"]
+                writer.add_page(source_page)
+
+        output = BytesIO()
+        writer.write(output)
+        return output.getvalue()
+    except CertificateAttachmentError:
+        raise
+    except Exception as exc:
+        raise CertificateAttachmentError(
+            "CareerAI could not combine the certificate attachments with the resume. Please try downloading again or re-upload the certificate."
+        ) from exc
 
 
 def _esc(text):

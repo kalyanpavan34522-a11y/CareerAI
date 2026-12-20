@@ -11,6 +11,8 @@ import unittest
 
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
 from werkzeug.security import generate_password_hash
 
 # Isolated test DB & upload directory (restored cleanly in tearDownClass)
@@ -30,10 +32,12 @@ def _make_image_bytes(fmt="PNG", size=(240, 320), color=(45, 90, 180)):
 
 
 def _make_valid_pdf_bytes(text_marker="Certificate"):
-    writer = PdfWriter()
-    writer.add_blank_page(width=595, height=842)
     buf = io.BytesIO()
-    writer.write(buf)
+    pdf = canvas.Canvas(buf, pagesize=A4)
+    pdf.setFont("Helvetica-Bold", 16)
+    pdf.drawString(60, 780, f"TEST CERTIFICATE: {text_marker}")
+    pdf.showPage()
+    pdf.save()
     return buf.getvalue()
 
 
@@ -446,7 +450,7 @@ class TestResumeBuilderUpgrade(unittest.TestCase):
         self.assertEqual(bad_ext.status_code, 400)
 
         # Upload valid PDF certificate
-        pdf_bytes = _make_valid_pdf_bytes()
+        pdf_bytes = _make_valid_pdf_bytes("Python Completion")
         c1_resp = self.client1.post(
             "/api/resume/certificates",
             data={"certificate": (io.BytesIO(pdf_bytes), "python_cert.pdf"), "resume_id": str(rid)},
@@ -456,7 +460,8 @@ class TestResumeBuilderUpgrade(unittest.TestCase):
         c1 = c1_resp.get_json()["file"]
         c1_id = c1["id"]
 
-        # An uploaded file by itself must be listed in the generated resume PDF.
+        # An uploaded PDF certificate must be appended after the resume, not
+        # merely listed by filename in the certifications section.
         file_only_pdf = self.client1.post(
             "/api/resume/pdf",
             json={
@@ -465,9 +470,13 @@ class TestResumeBuilderUpgrade(unittest.TestCase):
             },
         )
         self.assertEqual(file_only_pdf.status_code, 200)
-        file_only_text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(file_only_pdf.data)).pages)
+        file_only_reader = PdfReader(io.BytesIO(file_only_pdf.data))
+        file_only_text = "\n".join(page.extract_text() or "" for page in file_only_reader.pages)
+        self.assertEqual(len(file_only_reader.pages), 3)  # resume + attachment index + uploaded PDF
+        self.assertIn("Certificate Attachments", file_only_text)
         self.assertIn("python cert", file_only_text.lower())
         self.assertIn("python_cert.pdf", file_only_text)
+        self.assertIn("TEST CERTIFICATE: Python Completion", file_only_text)
 
         # Upload second valid JPG certificate
         jpg_cert = _make_image_bytes("JPEG", (600, 420))
@@ -478,6 +487,53 @@ class TestResumeBuilderUpgrade(unittest.TestCase):
         )
         self.assertEqual(c2_resp.status_code, 201)
         c2_id = c2_resp.get_json()["file"]["id"]
+
+        # Both an uploaded PDF and an image certificate must be appended.
+        both_files_payload = {
+            "personal_info": {"full_name": "Certificate Owner"},
+            "certifications": [
+                {"name": "Python", "file_id": c1_id},
+                {"name": "AWS", "file_id": c2_id},
+            ],
+        }
+        both_files_pdf = self.client1.post(
+            "/api/resume/pdf",
+            json={"template": "classic", "data": both_files_payload},
+        )
+        self.assertEqual(both_files_pdf.status_code, 200)
+        both_reader = PdfReader(io.BytesIO(both_files_pdf.data))
+        both_text = "\n".join(page.extract_text() or "" for page in both_reader.pages)
+        self.assertEqual(len(both_reader.pages), 4)  # resume + index + PDF + converted image
+        self.assertIn("python_cert.pdf", both_text)
+        self.assertIn("aws_cert.jpg", both_text)
+
+        # The saved-resume download route must use the same attachment pipeline.
+        saved_payload = _full_15_section_payload()
+        saved_payload["certifications"] = [
+            {"name": "Python Completion", "file_id": c1_id},
+            {"name": "AWS Certificate", "file_id": c2_id},
+        ]
+        save_resp = self.client1.put(f"/api/resumes/{rid}", json={"data": saved_payload})
+        self.assertEqual(save_resp.status_code, 200)
+        saved_pdf_resp = self.client1.get(f"/api/resumes/{rid}/pdf")
+        self.assertEqual(saved_pdf_resp.status_code, 200)
+        saved_reader = PdfReader(io.BytesIO(saved_pdf_resp.data))
+        saved_text = "\n".join(page.extract_text() or "" for page in saved_reader.pages)
+        self.assertGreaterEqual(len(saved_reader.pages), 4)
+        self.assertIn("Certificate Attachments", saved_text)
+        self.assertIn("python_cert.pdf", saved_text)
+        self.assertIn("aws_cert.jpg", saved_text)
+
+        # A different student cannot make the PDF route append another user's file.
+        foreign_pdf = self.client2.post(
+            "/api/resume/pdf",
+            json={
+                "template": "classic",
+                "data": {"personal_info": {"full_name": "Other Student"}, "certifications": [{"file_id": c1_id}]},
+            },
+        )
+        self.assertEqual(foreign_pdf.status_code, 200)
+        self.assertEqual(len(PdfReader(io.BytesIO(foreign_pdf.data)).pages), 1)
 
         # Preview (inline) & Download (attachment)
         prev_resp = self.client1.get(f"/api/resume/files/{c1_id}")

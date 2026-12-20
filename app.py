@@ -553,6 +553,58 @@ def _safe_pdf_filename(resume_data, resume_title="CareerAI_Resume"):
     return f"{cleaned[:60]}_Resume.pdf"
 
 
+def _get_certificate_attachments_for_student(resume_data, student_id):
+    """Resolve certificate file IDs to bytes after enforcing student ownership."""
+    attachments = []
+    seen_file_ids = set()
+    certifications = (resume_data or {}).get("certifications") or []
+    if not isinstance(certifications, list):
+        return attachments
+
+    for cert in certifications:
+        if not isinstance(cert, dict) or not cert.get("file_id"):
+            continue
+        try:
+            file_id = int(cert.get("file_id"))
+        except (TypeError, ValueError):
+            continue
+        if file_id in seen_file_ids:
+            continue
+        seen_file_ids.add(file_id)
+
+        # The student-scoped query is the authorization boundary. Never trust
+        # a file ID or storage path supplied by the browser.
+        file_record = db.get_resume_file_by_id(file_id, student_id)
+        if not file_record or file_record.get("file_kind") != "certificate":
+            continue
+
+        raw_bytes = storage_service.read_file_bytes(file_record)
+        if not raw_bytes:
+            raise storage_service.StorageServiceError(
+                f"The uploaded certificate '{file_record.get('original_name') or 'document'}' could not be found in storage. Please upload it again."
+            )
+
+        attachments.append(
+            {
+                "filename": file_record.get("original_name") or cert.get("file_name") or "certificate",
+                "mime_type": file_record.get("mime_type") or cert.get("file_mime") or "",
+                "bytes": raw_bytes,
+            }
+        )
+    return attachments
+
+
+def _generate_resume_pdf_for_student(resume_data, student_id, template="classic", photo_bytes=None):
+    """Generate the resume and append its authorized uploaded certificate files."""
+    pdf_bytes = resume_pdf.generate_resume_pdf(
+        resume_data,
+        template=template,
+        photo_bytes=photo_bytes,
+    )
+    attachments = _get_certificate_attachments_for_student(resume_data, student_id)
+    return resume_pdf.append_certificate_documents(pdf_bytes, attachments)
+
+
 @app.route("/resume-builder")
 def resume_builder():
     if "student_id" not in session:
@@ -841,7 +893,15 @@ def api_generate_resume_pdf():
         except Exception:
             photo_bytes = None
 
-    pdf_bytes = resume_pdf.generate_resume_pdf(data, template=template, photo_bytes=photo_bytes)
+    try:
+        pdf_bytes = _generate_resume_pdf_for_student(
+            data,
+            student_id,
+            template=template,
+            photo_bytes=photo_bytes,
+        )
+    except (storage_service.StorageServiceError, resume_pdf.CertificateAttachmentError) as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
     filename = _safe_pdf_filename(data, title)
     resp = Response(pdf_bytes, mimetype="application/pdf")
     resp.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -866,11 +926,16 @@ def api_download_saved_resume_pdf(resume_id):
 
     enriched_resume = _enrich_resume_payload(resume, student_id) or {}
     resume_data = enriched_resume.get("data") or resume.get("data") or {}
-    pdf_bytes = resume_pdf.generate_resume_pdf(
-        resume_data,
-        template=resume.get("template") or "classic",
-        photo_bytes=photo_bytes,
-    )
+    resume_data = _sanitize_resume_data(resume_data, student_id)
+    try:
+        pdf_bytes = _generate_resume_pdf_for_student(
+            resume_data,
+            student_id,
+            template=resume.get("template") or "classic",
+            photo_bytes=photo_bytes,
+        )
+    except (storage_service.StorageServiceError, resume_pdf.CertificateAttachmentError) as exc:
+        return jsonify({"success": False, "message": str(exc)}), 400
     filename = _safe_pdf_filename(resume_data, resume.get("title") or "CareerAI_Resume")
     resp = Response(pdf_bytes, mimetype="application/pdf")
     resp.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
