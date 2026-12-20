@@ -470,9 +470,9 @@
 }
 
 .rb-photo-thumb {
-    width: 82px;
-    height: 94px;
-    border-radius: 10px;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
     border: 1px solid #d7c9fa;
     background: #ffffff;
     display: flex;
@@ -483,11 +483,11 @@
 }
 
 .rb-photo-thumb img {
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
-    object-fit: contain;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
 }
 
 .rb-photo-placeholder {
@@ -503,6 +503,35 @@
     gap: 8px;
     flex: 1;
     min-width: 180px;
+}
+
+.rb-field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 5px;
+}
+
+.rb-field-label-row > label:first-child {
+    margin-bottom: 0;
+}
+
+.rb-include-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #6e6493;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.rb-include-toggle input {
+    accent-color: #6339ce;
+    margin: 0;
 }
 
 .rb-btn-row {
@@ -798,19 +827,24 @@
 }
 
 .rv-photo-wrap {
-    flex-shrink: 0;
+    flex: 0 0 27mm;
+    width: 27mm;
+    height: 27mm;
+    overflow: hidden;
+    border-radius: 50%;
     background: #ffffff !important;
 }
 
 .rv-photo {
     display: block;
-    max-width: 26mm;
-    max-height: 30mm;
-    width: auto;
-    height: auto;
-    object-fit: contain;
+    width: 27mm;
+    height: 27mm;
+    max-width: 27mm;
+    max-height: 27mm;
+    object-fit: cover;
+    object-position: center 30%;
     border: 1px solid #d1d5db;
-    border-radius: 4px;
+    border-radius: 50%;
     background: #ffffff !important;
 }
 

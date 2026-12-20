@@ -290,6 +290,9 @@ class TestResumeBuilderUpgrade(unittest.TestCase):
             "Languages Known",
             "Extracurricular Activities",
             "Personal Details",
+            "Date of Birth",
+            "Marital Status",
+            "Include",
             "Declaration",
             "Classic Professional",
             "Modern Professional",
@@ -453,6 +456,19 @@ class TestResumeBuilderUpgrade(unittest.TestCase):
         c1 = c1_resp.get_json()["file"]
         c1_id = c1["id"]
 
+        # An uploaded file by itself must be listed in the generated resume PDF.
+        file_only_pdf = self.client1.post(
+            "/api/resume/pdf",
+            json={
+                "template": "classic",
+                "data": {"personal_info": {"full_name": "Certificate Owner"}, "certifications": [{"file_id": c1_id}]},
+            },
+        )
+        self.assertEqual(file_only_pdf.status_code, 200)
+        file_only_text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(file_only_pdf.data)).pages)
+        self.assertIn("python cert", file_only_text.lower())
+        self.assertIn("python_cert.pdf", file_only_text)
+
         # Upload second valid JPG certificate
         jpg_cert = _make_image_bytes("JPEG", (600, 420))
         c2_resp = self.client1.post(
@@ -598,9 +614,51 @@ class TestResumeBuilderUpgrade(unittest.TestCase):
         self.assertNotIn("HiddenDeclarationText", text)
         self.assertNotIn("TECHNICAL SKILLS", text)
 
-    # ---------- F. Existing CareerAI Routes Preserved ----------
+    def test_08_optional_personal_fields_visibility_and_uploaded_certificate_listing(self):
+        payload = {
+            "personal_info": {"full_name": "Test Student", "email": "student1@test.edu"},
+            "personal_details": {
+                "date_of_birth": "2008-02-23",
+                "gender": "Female",
+                "marital_status": "Single",
+                "nationality": "HiddenNationality",
+                "current_location": "Bengaluru",
+            },
+            "personal_detail_visibility": {
+                "date_of_birth": True,
+                "gender": False,
+                "marital_status": True,
+                "nationality": False,
+                "current_location": True,
+            },
+            # A file-only certificate entry must still appear by its uploaded filename.
+            "certifications": [
+                {"file_id": 123, "file_name": "python_completion_certificate.pdf"}
+            ],
+        }
+        resp = self.client1.post("/api/resume/pdf", json={"template": "classic", "data": payload})
+        self.assertEqual(resp.status_code, 200)
+        text = "\n".join((page.extract_text() or "") for page in PdfReader(io.BytesIO(resp.data)).pages)
+        self.assertIn("23/02/2008", text)
+        self.assertIn("Single", text)
+        self.assertNotIn("Female", text)
+        self.assertNotIn("HiddenNationality", text)
+        self.assertIn("python completion certificate", text.lower())
+        self.assertIn("python_completion_certificate.pdf", text)
 
-    def test_08_existing_careerai_routes_still_work(self):
+    def test_09_profile_photo_is_circularly_masked_for_pdf(self):
+        source = _make_image_bytes("JPEG", (240, 320))
+        circular_bytes = resume_pdf._make_circular_photo_bytes(source)
+        self.assertIsNotNone(circular_bytes)
+        with Image.open(io.BytesIO(circular_bytes)) as circular:
+            self.assertEqual(circular.mode, "RGBA")
+            self.assertEqual(circular.size, (600, 600))
+            self.assertEqual(circular.getpixel((0, 0))[3], 0)
+            self.assertEqual(circular.getpixel((300, 300))[3], 255)
+
+    # ---------- H. Existing CareerAI Routes Preserved ----------
+
+    def test_10_existing_careerai_routes_still_work(self):
         self.assertEqual(self.anon.get("/").status_code, 200)
         self.assertEqual(self.anon.get("/register").status_code, 200)
         self.assertEqual(self.anon.get("/forgot-password").status_code, 200)

@@ -102,7 +102,7 @@
                     </div>
                     <div class="rb-photo-actions">
                         <strong style="font-size: 13.5px; color: #30236f;">Profile Photograph (JPG, JPEG, PNG • Max 2 MB)</strong>
-                        <p class="rb-helper" style="margin: 0;">Displayed cleanly without stretching in Classic, Modern &amp; Minimal templates.</p>
+                        <p class="rb-helper" style="margin: 0;">Shown as a circular, center-cropped photo in the editor, live preview and downloaded PDF (ATS template omits photos).</p>
                         <div class="rb-btn-row">
                             <input type="file" id="profilePhotoInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
                             <button type="button" class="rb-btn rb-btn-secondary rb-btn-sm" id="uploadPhotoBtn">📷 Upload / Change Photo</button>
@@ -288,17 +288,60 @@
                         <input type="checkbox" id="togglePersonalDetails" checked> Show in Resume
                     </label>
                 </div>
+                <p class="rb-helper">All fields are optional. Use the Include checkbox beside each field to decide whether it appears in the resume PDF. Date of birth, gender and marital status are excluded by default.</p>
                 <div class="rb-grid-3">
                     <div class="rb-field">
-                        <label for="pdNationality">Nationality</label>
+                        <div class="rb-field-label-row">
+                            <label for="pdDateOfBirth">Date of Birth</label>
+                            <label class="rb-include-toggle"><input type="checkbox" id="pdShowDateOfBirth"> Include</label>
+                        </div>
+                        <input type="date" id="pdDateOfBirth">
+                    </div>
+                    <div class="rb-field">
+                        <div class="rb-field-label-row">
+                            <label for="pdGender">Gender</label>
+                            <label class="rb-include-toggle"><input type="checkbox" id="pdShowGender"> Include</label>
+                        </div>
+                        <select id="pdGender">
+                            <option value="">Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                    </div>
+                    <div class="rb-field">
+                        <div class="rb-field-label-row">
+                            <label for="pdMaritalStatus">Marital Status</label>
+                            <label class="rb-include-toggle"><input type="checkbox" id="pdShowMaritalStatus"> Include</label>
+                        </div>
+                        <select id="pdMaritalStatus">
+                            <option value="">Select marital status</option>
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                            <option value="Divorced">Divorced</option>
+                            <option value="Widowed">Widowed</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                    </div>
+                    <div class="rb-field">
+                        <div class="rb-field-label-row">
+                            <label for="pdNationality">Nationality</label>
+                            <label class="rb-include-toggle"><input type="checkbox" id="pdShowNationality" checked> Include</label>
+                        </div>
                         <input type="text" id="pdNationality" placeholder="e.g., Indian">
                     </div>
                     <div class="rb-field">
-                        <label for="pdCurrentLocation">Current Location</label>
+                        <div class="rb-field-label-row">
+                            <label for="pdCurrentLocation">Current Location</label>
+                            <label class="rb-include-toggle"><input type="checkbox" id="pdShowCurrentLocation" checked> Include</label>
+                        </div>
                         <input type="text" id="pdCurrentLocation" placeholder="e.g., Bengaluru, India">
                     </div>
                     <div class="rb-field">
-                        <label for="pdAdditionalPortfolio">Additional Portfolio URL</label>
+                        <div class="rb-field-label-row">
+                            <label for="pdAdditionalPortfolio">Additional Portfolio URL</label>
+                            <label class="rb-include-toggle"><input type="checkbox" id="pdShowAdditionalPortfolio" checked> Include</label>
+                        </div>
                         <input type="url" id="pdAdditionalPortfolio" placeholder="https://behance.net/username">
                     </div>
                 </div>

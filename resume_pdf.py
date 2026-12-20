@@ -1,7 +1,7 @@
 from io import BytesIO
 from xml.sax.saxutils import escape
 
-from PIL import Image as PILImage
+from PIL import Image as PILImage, ImageDraw, ImageOps
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -115,25 +115,61 @@ def _flatten_hobbies(hobbies):
     return out
 
 
-def _build_photo_flowable(photo_bytes, max_w_mm=25, max_h_mm=29):
+def _make_circular_photo_bytes(photo_bytes, output_size=600):
+    """Center-crop a profile photo to a square and apply a transparent circular mask."""
     if not photo_bytes:
         return None
     try:
-        pil_img = PILImage.open(BytesIO(photo_bytes))
-        w_px, h_px = pil_img.size
-        if w_px <= 0 or h_px <= 0:
+        with PILImage.open(BytesIO(photo_bytes)) as source:
+            image = ImageOps.exif_transpose(source).convert("RGB")
+        width, height = image.size
+        if width <= 0 or height <= 0:
             return None
-        max_w = max_w_mm * mm
-        max_h = max_h_mm * mm
-        scale = min(max_w / float(w_px), max_h / float(h_px))
-        draw_w = w_px * scale
-        draw_h = h_px * scale
-        buf = BytesIO(photo_bytes)
-        rl_img = RLImage(buf, width=draw_w, height=draw_h)
+
+        # Favor the upper-middle portion of portrait photos so the face remains in frame.
+        square = ImageOps.fit(
+            image,
+            (output_size, output_size),
+            method=PILImage.Resampling.LANCZOS,
+            centering=(0.5, 0.34),
+        ).convert("RGBA")
+        mask = PILImage.new("L", (output_size, output_size), 0)
+        ImageDraw.Draw(mask).ellipse((2, 2, output_size - 3, output_size - 3), fill=255)
+        square.putalpha(mask)
+        ImageDraw.Draw(square).ellipse(
+            (3, 3, output_size - 4, output_size - 4),
+            outline=(209, 213, 219, 255),
+            width=max(2, output_size // 150),
+        )
+        output = BytesIO()
+        square.save(output, format="PNG", optimize=True)
+        return output.getvalue()
+    except Exception:
+        return None
+
+
+def _build_photo_flowable(photo_bytes, size_mm=27):
+    """Build a square, circularly-masked photo for the PDF header."""
+    circular_bytes = _make_circular_photo_bytes(photo_bytes)
+    if not circular_bytes:
+        return None
+    try:
+        buf = BytesIO(circular_bytes)
+        rl_img = RLImage(buf, width=size_mm * mm, height=size_mm * mm, mask="auto")
         rl_img.hAlign = "RIGHT"
         return rl_img
     except Exception:
         return None
+
+
+def _format_date_of_birth(value):
+    """Format an HTML date input value as DD/MM/YYYY for the resume."""
+    raw = _safe_str(value)
+    if len(raw) == 10 and raw[4] == "-" and raw[7] == "-":
+        year, month, day = raw.split("-")
+        if year.isdigit() and month.isdigit() and day.isdigit():
+            return f"{day}/{month}/{year}"
+    return raw
 
 
 def _draw_white_page(canvas, doc):
@@ -556,12 +592,16 @@ def generate_resume_pdf(resume_data, template="classic", photo_bytes=None):
         c
         for c in _non_empty_list(data.get("certifications"))
         if isinstance(c, dict)
-        and any(_safe_str(c.get(k)) for k in ("name", "organization", "completion_date", "certificate_id", "verification_url"))
+        and any(_safe_str(c.get(k)) for k in ("name", "organization", "completion_date", "certificate_id", "verification_url", "file_name", "file_id"))
     ]
     if certs:
         _add_section_header(story, "Certifications", styles, template)
         for c in certs:
-            c_name = _safe_str(c.get("name")) or "Certification"
+            c_name = _safe_str(c.get("name"))
+            if not c_name:
+                uploaded_name = _safe_str(c.get("file_name"))
+                c_name = uploaded_name.rsplit(".", 1)[0].replace("_", " ").replace("-", " ").strip() if uploaded_name else "Certification"
+            c_name = c_name or "Certification"
             org = _safe_str(c.get("organization"))
             c_date = _safe_str(c.get("completion_date"))
             cid = _safe_str(c.get("certificate_id"))
@@ -575,6 +615,9 @@ def generate_resume_pdf(resume_data, template="classic", photo_bytes=None):
                 meta_pieces.append(f"ID: {_esc(cid)}")
             if vurl:
                 meta_pieces.append(f"Verify: {_esc(vurl)}")
+            if _safe_str(c.get("file_id")) or _safe_str(c.get("file_name")):
+                file_label = _safe_str(c.get("file_name")) or "Uploaded certificate"
+                meta_pieces.append(f"Document: {_esc(file_label)}")
 
             c_flow = [Paragraph(title_line, styles["entry_title"])]
             if meta_pieces:
@@ -664,10 +707,16 @@ def generate_resume_pdf(resume_data, template="classic", photo_bytes=None):
 
     # 14. Personal Details (Optional)
     pd = data.get("personal_details") or {}
+    pd_visibility = data.get("personal_detail_visibility") or {}
+    if not isinstance(pd_visibility, dict):
+        pd_visibility = {}
     pd_items = [
-        ("Nationality", _safe_str(pd.get("nationality"))),
-        ("Current Location", _safe_str(pd.get("current_location"))),
-        ("Additional Portfolio", _safe_str(pd.get("additional_portfolio_url"))),
+        ("Date of Birth", _format_date_of_birth(pd.get("date_of_birth")) if pd_visibility.get("date_of_birth", False) else ""),
+        ("Gender", _safe_str(pd.get("gender")) if pd_visibility.get("gender", False) else ""),
+        ("Marital Status", _safe_str(pd.get("marital_status")) if pd_visibility.get("marital_status", False) else ""),
+        ("Nationality", _safe_str(pd.get("nationality")) if pd_visibility.get("nationality", True) else ""),
+        ("Current Location", _safe_str(pd.get("current_location")) if pd_visibility.get("current_location", True) else ""),
+        ("Additional Portfolio", _safe_str(pd.get("additional_portfolio_url")) if pd_visibility.get("additional_portfolio_url", True) else ""),
     ]
     pd_items = [(k, v) for k, v in pd_items if v]
     if show_personal_details and pd_items:

@@ -826,7 +826,7 @@ def api_generate_resume_pdf():
         return jsonify({"success": False, "message": "Please log in first."}), 401
     student_id = session["student_id"]
     payload = request.get_json(silent=True) or {}
-    data = payload.get("data") or {}
+    data = _sanitize_resume_data(payload.get("data") or {}, student_id)
     template = str(payload.get("template") or "classic").strip().lower()
     title = str(payload.get("title") or "CareerAI_Resume").strip()
 
@@ -864,12 +864,14 @@ def api_download_saved_resume_pdf(resume_id):
         if rec and rec.get("file_kind") == "photo":
             photo_bytes = storage_service.read_file_bytes(rec)
 
+    enriched_resume = _enrich_resume_payload(resume, student_id) or {}
+    resume_data = enriched_resume.get("data") or resume.get("data") or {}
     pdf_bytes = resume_pdf.generate_resume_pdf(
-        resume.get("data") or {},
+        resume_data,
         template=resume.get("template") or "classic",
         photo_bytes=photo_bytes,
     )
-    filename = _safe_pdf_filename(resume.get("data") or {}, resume.get("title") or "CareerAI_Resume")
+    filename = _safe_pdf_filename(resume_data, resume.get("title") or "CareerAI_Resume")
     resp = Response(pdf_bytes, mimetype="application/pdf")
     resp.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     resp.headers["Cache-Control"] = "private, no-store"

@@ -152,9 +152,20 @@
             languages: [],
             extracurricular: [],
             personal_details: {
+                date_of_birth: "",
+                gender: "",
+                marital_status: "",
                 nationality: "",
                 current_location: "",
                 additional_portfolio_url: ""
+            },
+            personal_detail_visibility: {
+                date_of_birth: false,
+                gender: false,
+                marital_status: false,
+                nationality: true,
+                current_location: true,
+                additional_portfolio_url: true
             },
             declaration: {
                 text: "",
@@ -253,6 +264,7 @@
             languages: Array.isArray(src.languages) ? src.languages : [],
             extracurricular: Array.isArray(src.extracurricular) ? src.extracurricular : [],
             personal_details: Object.assign({}, base.personal_details, src.personal_details || {}),
+            personal_detail_visibility: Object.assign({}, base.personal_detail_visibility, src.personal_detail_visibility || {}),
             declaration: Object.assign({}, base.declaration, src.declaration || {}),
             section_visibility: Object.assign({}, base.section_visibility, src.section_visibility || {})
         };
@@ -342,9 +354,20 @@
         document.getElementById("professionalSummary").value = appState.data.professional_summary || "";
 
         const pd = appState.data.personal_details;
+        document.getElementById("pdDateOfBirth").value = pd.date_of_birth || "";
+        document.getElementById("pdGender").value = pd.gender || "";
+        document.getElementById("pdMaritalStatus").value = pd.marital_status || "";
         document.getElementById("pdNationality").value = pd.nationality || "";
         document.getElementById("pdCurrentLocation").value = pd.current_location || "";
         document.getElementById("pdAdditionalPortfolio").value = pd.additional_portfolio_url || "";
+
+        const pdVis = appState.data.personal_detail_visibility;
+        document.getElementById("pdShowDateOfBirth").checked = pdVis.date_of_birth === true;
+        document.getElementById("pdShowGender").checked = pdVis.gender === true;
+        document.getElementById("pdShowMaritalStatus").checked = pdVis.marital_status === true;
+        document.getElementById("pdShowNationality").checked = pdVis.nationality !== false;
+        document.getElementById("pdShowCurrentLocation").checked = pdVis.current_location !== false;
+        document.getElementById("pdShowAdditionalPortfolio").checked = pdVis.additional_portfolio_url !== false;
 
         const decl = appState.data.declaration;
         document.getElementById("declText").value = decl.text || "";
@@ -784,7 +807,11 @@
             cert.file_size = f.file_size;
             cert.preview_url = f.preview_url;
             cert.download_url = f.download_url;
+            if (!String(cert.name || "").trim()) {
+                cert.name = String(f.original_name || "Certificate").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+            }
             renderCertificationsList();
+            renderPreview();
             showToast(`Certificate "${f.original_name}" uploaded! Click Save Draft or Save Resume to persist resume changes.`, "success");
         } catch (err) {
             showToast("Network error while uploading certificate. Existing data preserved.", "error");
@@ -807,6 +834,7 @@
             cert.preview_url = null;
             cert.download_url = null;
             renderCertificationsList();
+            renderPreview();
             showToast("Certificate file removed.", "info");
         } catch (err) {
             showToast("Failed to remove certificate file.", "error");
@@ -1128,6 +1156,22 @@
         return `<ul class="rv-bullets">${lines.map(l => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`;
     }
 
+    function formatDateForResume(value) {
+        const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return match ? `${match[3]}/${match[2]}/${match[1]}` : String(value || "");
+    }
+
+    function certificateDisplayName(cert, index) {
+        const typedName = String(cert.name || "").trim();
+        if (typedName) return typedName;
+        const uploadedName = String(cert.file_name || "").trim();
+        if (uploadedName) {
+            const withoutExtension = uploadedName.replace(/\.[^.]+$/, "");
+            return withoutExtension.replace(/[_-]+/g, " ").trim() || uploadedName;
+        }
+        return `Certificate #${index + 1}`;
+    }
+
     function renderPreview() {
         updateProgress();
         const d = appState.data;
@@ -1246,16 +1290,19 @@
             html += `</section>`;
         }
 
-        const validCerts = d.certifications.filter(c => c.name || c.organization || c.completion_date || c.certificate_id);
+        const validCerts = d.certifications.filter(c =>
+            c.name || c.organization || c.completion_date || c.certificate_id || c.verification_url || c.file_name || c.file_id
+        );
         if (validCerts.length) {
             html += `<section class="rv-section"><h2 class="rv-section-title">Certifications</h2>`;
-            validCerts.forEach(c => {
+            validCerts.forEach((c, certIndex) => {
                 const meta = [];
                 if (c.completion_date) meta.push(`Completed: ${c.completion_date}`);
                 if (c.certificate_id) meta.push(`ID: ${c.certificate_id}`);
                 if (c.verification_url) meta.push(`Verify: ${c.verification_url}`);
+                if (c.file_id) meta.push(`Document: ${c.file_name || "Uploaded certificate"}`);
                 html += `<div class="rv-entry">
-                    <p class="rv-entry-title">${escapeHtml(c.name || "Certification")}${c.organization ? ` — ${escapeHtml(c.organization)}` : ""}</p>
+                    <p class="rv-entry-title">${escapeHtml(certificateDisplayName(c, certIndex))}${c.organization ? ` — ${escapeHtml(c.organization)}` : ""}</p>
                     ${meta.length ? `<p class="rv-entry-sub">${escapeHtml(meta.join("  |  "))}</p>` : ""}
                 </div>`;
             });
@@ -1308,11 +1355,15 @@
         }
 
         const pd = d.personal_details;
+        const pdVisibility = d.personal_detail_visibility || {};
         const pdRows = [
-            ["Nationality", pd.nationality],
-            ["Current Location", pd.current_location],
-            ["Additional Portfolio", pd.additional_portfolio_url]
-        ].filter(([, v]) => (v || "").trim());
+            ["Date of Birth", formatDateForResume(pd.date_of_birth), pdVisibility.date_of_birth === true],
+            ["Gender", pd.gender, pdVisibility.gender === true],
+            ["Marital Status", pd.marital_status, pdVisibility.marital_status === true],
+            ["Nationality", pd.nationality, pdVisibility.nationality !== false],
+            ["Current Location", pd.current_location, pdVisibility.current_location !== false],
+            ["Additional Portfolio", pd.additional_portfolio_url, pdVisibility.additional_portfolio_url !== false]
+        ].filter(([, value, include]) => include && String(value || "").trim());
         if (vis.personal_details !== false && pdRows.length) {
             html += `<section class="rv-section"><h2 class="rv-section-title">Personal Details</h2>`;
             pdRows.forEach(([k, v]) => {
@@ -1503,10 +1554,12 @@
     function bindScalarInput(id, setter) {
         const ctrl = document.getElementById(id);
         if (!ctrl) return;
-        ctrl.addEventListener("input", e => {
+        const update = e => {
             setter(e.target.value);
             renderPreview();
-        });
+        };
+        ctrl.addEventListener("input", update);
+        if (ctrl.tagName === "SELECT") ctrl.addEventListener("change", update);
     }
 
     function wireEvents() {
@@ -1655,9 +1708,26 @@
         bindScalarInput("careerObjective", v => { appState.data.career_objective = v; });
         bindScalarInput("professionalSummary", v => { appState.data.professional_summary = v; });
 
+        bindScalarInput("pdDateOfBirth", v => { appState.data.personal_details.date_of_birth = v; });
+        bindScalarInput("pdGender", v => { appState.data.personal_details.gender = v; });
+        bindScalarInput("pdMaritalStatus", v => { appState.data.personal_details.marital_status = v; });
         bindScalarInput("pdNationality", v => { appState.data.personal_details.nationality = v; });
         bindScalarInput("pdCurrentLocation", v => { appState.data.personal_details.current_location = v; });
         bindScalarInput("pdAdditionalPortfolio", v => { appState.data.personal_details.additional_portfolio_url = v; });
+
+        [
+            ["pdShowDateOfBirth", "date_of_birth"],
+            ["pdShowGender", "gender"],
+            ["pdShowMaritalStatus", "marital_status"],
+            ["pdShowNationality", "nationality"],
+            ["pdShowCurrentLocation", "current_location"],
+            ["pdShowAdditionalPortfolio", "additional_portfolio_url"]
+        ].forEach(([id, key]) => {
+            document.getElementById(id).addEventListener("change", e => {
+                appState.data.personal_detail_visibility[key] = e.target.checked;
+                renderPreview();
+            });
+        });
 
         bindScalarInput("declText", v => { appState.data.declaration.text = v; });
         bindScalarInput("declPlace", v => { appState.data.declaration.place = v; });
