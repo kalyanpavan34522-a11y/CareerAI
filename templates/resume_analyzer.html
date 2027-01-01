@@ -71,11 +71,17 @@
                 
 {% if analysis_done %}
 
-<div class="analysis-results">
+<div class="analysis-results" id="analysisReport">
     {% if saved_report %}
         <p class="saved-report-banner">Viewing saved analysis from {{ (saved_report.created_at|string)[:19].replace('T', ' ') }}. This is the original report snapshot.</p>
     {% endif %}
     <h2>📊 Resume Analysis Results</h2>
+    {% if report_data and report_data.job_description %}
+        <details class="resume-job-description">
+            <summary>View job description used for this analysis</summary>
+            <p>{{ report_data.job_description }}</p>
+        </details>
+    {% endif %}
 
     <div class="score-card">
         <h3>Resume Match Score</h3>
@@ -190,6 +196,14 @@
 
 </div>
 
+{% endif %}
+{% if saved_report %}
+<script>
+    window.addEventListener("DOMContentLoaded", function () {
+        const report = document.getElementById("analysisReport");
+        if (report) report.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+</script>
 {% endif %}
 
 <section class="analysis-results resume-history-section" style="margin-top: 28px;">
