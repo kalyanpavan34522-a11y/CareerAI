@@ -306,6 +306,10 @@ class TestPermanentStorageAndAdmin(unittest.TestCase):
             sg_detail.get_json()["record"]["report_data"]["degree_label"],
             "Bachelor of Computer Applications (BCA)",
         )
+        self.assertIn(
+            b'"required_skills"',
+            self.client.get("/api/skill-gap").data,
+        )
 
         # Save Resume Analyzer History
         ra_post = self.client.post(
@@ -349,6 +353,10 @@ class TestPermanentStorageAndAdmin(unittest.TestCase):
 
         resume_history = db.get_resume_analysis_history(u["id"])
         self.assertEqual(len(resume_history), 1)
+        self.assertEqual(
+            resume_history[0]["report_data"]["job_description"],
+            "Looking for Python Flask SQL engineer",
+        )
         resume_detail = self.client.get(
             f"/resume-analyzer/history/{resume_history[0]['id']}"
         )
