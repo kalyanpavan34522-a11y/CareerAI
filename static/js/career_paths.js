@@ -399,7 +399,7 @@
                 const card = node("article", "career-history-card");
                 const info = node("div", "career-history-info");
                 info.append(
-                    node("strong", "", item.target_role || (item.report_data && item.report_data.analysis_title) || "Career pathway"),
+                    node("strong", "", (item.report_data && item.report_data.analysis_title) || item.target_role || "Career pathway"),
                     node("span", "", formatDate(item.created_at)),
                     node("small", "", (item.matched_skills || []).length + " matched • " + (item.missing_skills || []).length + " to develop")
                 );
@@ -435,7 +435,9 @@
                     match_percentage: Number(record.match_percentage) || saved.match_percentage || 0
                 };
             } else {
-                report = buildReport(record.target_role, saved.degree_key || "", record.current_skills || []);
+                const degreeOnly = /^Degree:\\s*([A-Za-z0-9_]+)/.exec(String(record.target_role || ""));
+                const roleOnly = degreeOnly ? "" : record.target_role;
+                report = buildReport(roleOnly, saved.degree_key || (degreeOnly ? degreeOnly[1] : ""), record.current_skills || []);
                 report.matched_skills = record.matched_skills || report.matched_skills;
                 report.missing_skills = record.missing_skills || report.missing_skills;
                 report.match_percentage = Number(record.match_percentage) || report.match_percentage;
@@ -475,7 +477,7 @@
                 method: "POST",
                 headers: { "Content-Type": "application/json", "Accept": "application/json" },
                 body: JSON.stringify({
-                    target_role: report.target_role || report.analysis_title,
+                    target_role: report.target_role || ("Degree: " + report.degree_key),
                     current_skills: report.current_skills,
                     matched_skills: report.matched_skills,
                     missing_skills: report.missing_skills,
