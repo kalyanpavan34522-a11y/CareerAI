@@ -1233,7 +1233,7 @@ def get_resume_analysis_history(student_id, limit=20):
         })
     return out
 
-    
+
 def get_resume_analysis_record(student_id, analysis_id):
     if not student_id:
         return None
@@ -1300,7 +1300,7 @@ def save_skill_gap_analysis(student_id, target_role, current_skills, matched_ski
     finally:
         conn.close()
 
-    
+
 def get_skill_gap_record(student_id, record_id):
     if not student_id:
         return None
