@@ -1310,6 +1310,37 @@ def save_skill_gap_analysis(student_id, target_role, current_skills, matched_ski
     finally:
         conn.close()
 
+    
+def get_skill_gap_record(student_id, record_id):
+    if not student_id:
+        return None
+    if is_supabase_enabled():
+        client = get_supabase_client()
+        res = (
+            client.table("skill_gap_history")
+            .select("*")
+            .eq("student_id", student_id)
+            .eq("id", record_id)
+            .limit(1)
+            .execute()
+        )
+        row = res.data[0] if res.data else None
+    else:
+        conn = _get_sqlite_conn()
+        row_obj = conn.execute(
+            "SELECT * FROM skill_gap_history WHERE student_id = ? AND id = ? LIMIT 1",
+            (student_id, record_id),
+        ).fetchone()
+        conn.close()
+        row = dict(row_obj) if row_obj else None
+    if not row:
+        return None
+    row["current_skills"] = json.loads(row.get("current_skills_json") or "[]")
+    row["matched_skills"] = json.loads(row.get("matched_skills_json") or "[]")
+    row["missing_skills"] = json.loads(row.get("missing_skills_json") or "[]")
+    row["report_data"] = _decode_report_json(row.get("report_json"))
+    return row
+
 
 def get_skill_gap_history(student_id, limit=20):
     if not student_id:
