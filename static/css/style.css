@@ -3874,7 +3874,7 @@ html[data-theme="dark"] .career-report-note {
     #skillGapHistoryCard,
     .career-report-actions,
     .theme-toggle,
-    .aiChatPill,
+    #aiChatPill,
     #aiChatModal {
         display: none !important;
     }
