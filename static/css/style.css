@@ -3948,3 +3948,14 @@ html[data-theme="dark"] .dashboard-card select {
 html[data-theme="dark"] .dashboard-card label {
     color: #d8d4ea;
 }
+
+.career-skill-chip.is-current {
+    border-color: #ddd6ef;
+    background: #f5f2fb;
+    color: #51466f;
+}
+html[data-theme="dark"] .career-skill-chip.is-current {
+    border-color: #4b426d;
+    background: #252a46;
+    color: #ded7f1;
+}
