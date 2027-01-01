@@ -1174,12 +1174,7 @@ def save_resume_analysis(student_id, filename, match_score, quality_score, match
             "missing_keywords_json": missing_json,
             "report_json": report_json,
         }
-        try:
-            res = client.table("resume_analyzer_history").insert(values).execute()
-        except Exception:
-            # Keep history saving compatible until the optional Supabase migration is applied.
-            values.pop("report_json", None)
-            res = client.table("resume_analyzer_history").insert(values).execute()
+        res = client.table("resume_analyzer_history").insert(values).execute()
         return res.data[0] if res.data else None
 
     conn = _get_sqlite_conn()
@@ -1285,12 +1280,7 @@ def save_skill_gap_analysis(student_id, target_role, current_skills, matched_ski
             "match_percentage": int(match_percentage),
             "report_json": report_json,
         }
-        try:
-            res = client.table("skill_gap_history").insert(values).execute()
-        except Exception:
-            # Keep history saving compatible until the optional Supabase migration is applied.
-            values.pop("report_json", None)
-            res = client.table("skill_gap_history").insert(values).execute()
+        res = client.table("skill_gap_history").insert(values).execute()
         return res.data[0] if res.data else None
 
     conn = _get_sqlite_conn()
