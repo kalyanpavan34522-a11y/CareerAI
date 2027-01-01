@@ -305,7 +305,7 @@
         [
             ["Matched skills", matched.length, "career-stat-positive"],
             ["Skills to develop", missing.length, "career-stat-focus"],
-            ["Skills reviewed", required.length, ""],
+            ["Skills entered", current.length, ""],
             ["Education", report.degree_label || "Not specified", ""]
         ].forEach(([label, value, extra]) => {
             const stat = node("div", "career-stat-card " + extra);
@@ -313,6 +313,13 @@
             statGrid.appendChild(stat);
         });
         wrapper.appendChild(statGrid);
+
+        const enteredCard = node("section", "career-report-section");
+        enteredCard.append(node("h3", "", "Skills you entered"), node("p", "career-report-help", "Your original skill list is kept visible so you can compare it with the checklist."));
+        const enteredChips = node("div", "career-skill-chips");
+        (current.length ? current : ["No current skills entered"]).forEach(skill => enteredChips.appendChild(node("span", "career-skill-chip is-current", skill)));
+        enteredCard.appendChild(enteredChips);
+        wrapper.appendChild(enteredCard);
 
         const strengthsCard = node("section", "career-report-section");
         strengthsCard.append(node("h3", "", "Your current strengths"), node("p", "career-report-help", "These checklist areas matched the skills you entered."));
