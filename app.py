@@ -1068,6 +1068,11 @@ def resume_analyzer():
                     quality_score,
                     matched_keywords,
                     missing_keywords,
+                    report_data={
+                        "job_description": job_description[:12000],
+                        "suggestions": suggestions,
+                        "quality_checks": quality_checks,
+                    },
                 )
             except Exception:
                 app.logger.warning("Could not persist resume analyzer history.")
@@ -1097,6 +1102,38 @@ def resume_analyzer():
         student_name=session["student_name"],
         analysis_done=False,
         analysis_history=analysis_history,
+    )
+
+
+@app.route("/resume-analyzer/history/<int:analysis_id>")
+def resume_analysis_history_detail(analysis_id):
+    if "student_id" not in session:
+        flash("Please log in first.")
+        return redirect(url_for("home"))
+
+    record = db.get_resume_analysis_record(session["student_id"], analysis_id)
+    if not record:
+        flash("That saved resume analysis could not be found.")
+        return redirect(url_for("resume_analyzer"))
+
+    report_data = record.get("report_data") or {}
+    quality_checks = report_data.get("quality_checks") or {}
+    suggestions = report_data.get("suggestions") or [
+        "This is an older saved analysis. Run a new analysis to see detailed improvement suggestions."
+    ]
+    return render_template(
+        "resume_analyzer.html",
+        student_name=session["student_name"],
+        match_score=record.get("match_score", 0),
+        matched_keywords=record.get("matched_keywords", []),
+        missing_keywords=record.get("missing_keywords", []),
+        suggestions=suggestions,
+        quality_checks=quality_checks,
+        quality_score=record.get("quality_score", 0),
+        analysis_done=True,
+        analysis_history=db.get_resume_analysis_history(session["student_id"]),
+        saved_report=record,
+        report_data=report_data,
     )
 
 
@@ -1287,13 +1324,25 @@ def api_skill_gap():
             match_percentage = int(payload.get("match_percentage") or 0)
         except (TypeError, ValueError):
             match_percentage = 0
+        report_data = payload.get("report_data") or {}
         record = db.save_skill_gap_analysis(
-            student_id, target_role, current_skills, matched_skills, missing_skills, match_percentage
+            student_id, target_role, current_skills, matched_skills, missing_skills,
+            match_percentage, report_data=report_data
         )
         return jsonify({"success": True, "record": record}), 201
 
     history = db.get_skill_gap_history(student_id)
     return jsonify({"success": True, "history": history})
+
+
+@app.route("/api/skill-gap/<int:record_id>", methods=["GET"])
+def api_skill_gap_detail(record_id):
+    if "student_id" not in session:
+        return jsonify({"success": False, "message": "Please log in first."}), 401
+    record = db.get_skill_gap_record(session["student_id"], record_id)
+    if not record:
+        return jsonify({"success": False, "message": "Saved skill gap report not found."}), 404
+    return jsonify({"success": True, "record": record})
 
 
 @app.route("/logout")

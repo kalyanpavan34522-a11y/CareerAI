@@ -7,11 +7,19 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
 </head>
 
 <body class="dashboard-page">
 
     <main class="main-content">
+        <header class="resume-tool-topbar">
+            <a href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+            <div class="resume-tool-actions">
+                <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">🌙 Dark mode</button>
+                <span>{{ student_name }}</span>
+            </div>
+        </header>
 
         <section class="features-section">
             <div class="features-heading">
@@ -63,9 +71,17 @@
                 
 {% if analysis_done %}
 
-<div class="analysis-results">
-
+<div class="analysis-results" id="analysisReport">
+    {% if saved_report %}
+        <p class="saved-report-banner">Viewing saved analysis from {{ (saved_report.created_at|string)[:19].replace('T', ' ') }}. This is the original report snapshot.</p>
+    {% endif %}
     <h2>📊 Resume Analysis Results</h2>
+    {% if report_data and report_data.job_description %}
+        <details class="resume-job-description">
+            <summary>View job description used for this analysis</summary>
+            <p>{{ report_data.job_description }}</p>
+        </details>
+    {% endif %}
 
     <div class="score-card">
         <h3>Resume Match Score</h3>
@@ -181,20 +197,46 @@
 </div>
 
 {% endif %}
-
-{% if analysis_history %}
-<div class="analysis-results" style="margin-top: 28px;">
-    <h2>🕒 Your Saved Resume Analysis History</h2>
-    <ul>
-        {% for item in analysis_history %}
-            <li style="margin-bottom: 8px;">
-                <strong>{{ item.filename }}</strong> — Match: {{ item.match_score }}% | Quality: {{ item.quality_score }}%
-                <span style="color:#64748b; font-size: 12px;">({{ (item.created_at|string)[:19].replace('T', ' ') }})</span>
-            </li>
-        {% endfor %}
-    </ul>
-</div>
+{% if saved_report %}
+<script>
+    window.addEventListener("DOMContentLoaded", function () {
+        const report = document.getElementById("analysisReport");
+        if (report) report.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+</script>
 {% endif %}
+
+<section class="analysis-results resume-history-section" style="margin-top: 28px;">
+    <div class="resume-history-heading">
+        <div>
+            <h2>🕒 Your Saved Resume Analysis History</h2>
+            <p>Open any previous analysis to review its scores, matched terms, missing terms and recommendations.</p>
+        </div>
+        <span class="resume-history-count">{{ analysis_history|length }} saved</span>
+    </div>
+    {% if analysis_history %}
+        <div class="resume-history-list">
+            {% for item in analysis_history %}
+                <article class="resume-history-card">
+                    <div class="resume-history-file">
+                        <strong>{{ item.filename }}</strong>
+                        <span>{{ (item.created_at|string)[:19].replace('T', ' ') }}</span>
+                    </div>
+                    <div class="resume-history-metrics">
+                        <span><strong>{{ item.match_score }}%</strong> match</span>
+                        <span><strong>{{ item.quality_score }}%</strong> quality</span>
+                    </div>
+                    <a class="resume-history-view" href="{{ url_for('resume_analysis_history_detail', analysis_id=item.id) }}">View report →</a>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="resume-history-empty">
+            <strong>No saved analyses yet</strong>
+            <p>After you analyze a resume, the full report will be available here.</p>
+        </div>
+    {% endif %}
+</section>
 
             </div>
         </section>

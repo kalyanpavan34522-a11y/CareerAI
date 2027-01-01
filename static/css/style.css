@@ -3069,3 +3069,893 @@ a.social-button:hover {
         padding: 24px 20px;
     }
 }
+
+
+/* ==========================================================
+   CAREERAI THEME, REPORTS AND HISTORY EXPERIENCE
+========================================================== */
+
+.topbar-actions,
+.resume-tool-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+}
+
+.theme-toggle {
+    border: 1px solid #d9cef8;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #4d368c;
+    padding: 9px 14px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(70, 45, 130, 0.07);
+    transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
+}
+
+.theme-toggle:hover {
+    transform: translateY(-1px);
+    border-color: #8e6add;
+}
+
+.theme-toggle:focus-visible,
+.career-report-button:focus-visible,
+.career-history-view:focus-visible,
+.resume-history-view:focus-visible {
+    outline: 3px solid rgba(124, 87, 220, .38);
+    outline-offset: 2px;
+}
+
+.resume-tool-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 0 0 22px;
+    padding: 14px 18px;
+    background: #ffffff;
+    border: 1px solid #e8defb;
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(83, 53, 150, .06);
+}
+
+.resume-tool-topbar > a {
+    color: #6339ce;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.resume-tool-actions > span {
+    color: #32295f;
+    font-weight: 600;
+}
+
+.career-field-optional {
+    color: #81769c;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.career-form-help,
+.career-form-note {
+    display: block;
+    margin-top: 7px;
+    color: #77718d;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.career-form-note {
+    padding: 11px 13px;
+    border-left: 3px solid #8b64e8;
+    border-radius: 8px;
+    background: #f5f0ff;
+}
+
+.career-save-status {
+    min-height: 20px;
+    margin-top: 12px;
+    color: #65528f;
+    font-size: 13px;
+}
+
+.career-report {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    color: #28234d;
+}
+
+.career-report-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 24px;
+    border: 1px solid #e3d8fb;
+    border-radius: 20px;
+    background: linear-gradient(120deg, #f7f2ff 0%, #eee5ff 100%);
+}
+
+.career-report-heading {
+    min-width: 0;
+}
+
+.career-report-eyebrow {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: #7652c4;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+}
+
+.career-report-heading h2 {
+    margin: 0 0 8px;
+    color: #29204f;
+    font-size: clamp(22px, 3vw, 30px);
+}
+
+.career-report-heading p {
+    max-width: 700px;
+    color: #655d7e;
+    line-height: 1.6;
+}
+
+.career-report-saved-tag {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: #e5f7ed;
+    color: #176b43;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.career-score-ring {
+    --score: 0%;
+    width: 132px;
+    min-width: 132px;
+    height: 132px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: conic-gradient(#7044d2 var(--score), #ded6ef var(--score));
+    position: relative;
+    isolation: isolate;
+}
+
+.career-score-ring::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    z-index: -1;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.career-score-ring strong {
+    color: #38256c;
+    font-size: 27px;
+    line-height: 1.1;
+}
+
+.career-score-ring span {
+    margin-top: 4px;
+    color: #756c8d;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.career-report-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.career-stat-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #ece6f7;
+    border-radius: 15px;
+    background: #ffffff;
+}
+
+.career-stat-label {
+    display: block;
+    margin-bottom: 7px;
+    color: #7a728e;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.career-stat-value {
+    display: block;
+    overflow-wrap: anywhere;
+    color: #2c2456;
+    font-size: 19px;
+    line-height: 1.35;
+}
+
+.career-stat-positive .career-stat-value {
+    color: #16794c;
+}
+
+.career-stat-focus .career-stat-value {
+    color: #a65c13;
+}
+
+.career-report-section {
+    padding: 20px;
+    border: 1px solid #ece6f7;
+    border-radius: 17px;
+    background: #ffffff;
+}
+
+.career-report-section h3 {
+    margin: 0 0 6px;
+    color: #30245f;
+    font-size: 19px;
+}
+
+.career-report-help {
+    margin: 0 0 14px;
+    color: #817991;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.career-skill-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.career-skill-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 8px 11px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.career-skill-chip.is-matched {
+    border-color: #ccebd9;
+    background: #eefaf2;
+    color: #176a41;
+}
+
+.career-skill-chip.is-gap {
+    border-color: #f4dfc2;
+    background: #fff7ec;
+    color: #88500e;
+}
+
+.career-roadmap {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.career-roadmap-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid #e7def6;
+    border-radius: 14px;
+    background: #fbf9ff;
+}
+
+.career-roadmap-number {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #7044d2;
+    color: #ffffff;
+    font-weight: 800;
+}
+
+.career-roadmap-detail {
+    min-width: 0;
+}
+
+.career-roadmap-timing {
+    display: block;
+    color: #8068b1;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+}
+
+.career-roadmap-detail h4 {
+    margin: 4px 0 6px;
+    color: #30245f;
+    font-size: 14px;
+}
+
+.career-roadmap-detail p {
+    color: #6f6880;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.career-resource-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.career-resource-link {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px 12px;
+    padding: 13px;
+    border: 1px solid #e8e0f7;
+    border-radius: 12px;
+    background: #fcfbff;
+    color: #4f398d;
+    text-decoration: none;
+}
+
+.career-resource-link:hover {
+    border-color: #9b7be0;
+    background: #f6f1ff;
+}
+
+.career-resource-skill {
+    grid-column: 1;
+    color: #8b829b;
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+.career-resource-link strong {
+    grid-column: 1;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+.career-resource-arrow {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    color: #7650c9;
+    font-size: 18px;
+}
+
+.career-report-note {
+    padding: 12px 14px;
+    border-radius: 11px;
+    background: #f5f3fa;
+    color: #766e88;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.career-report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.career-report-button,
+.career-history-view {
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 15px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.career-report-button.primary,
+.career-history-view {
+    background: #6840c8;
+    color: #ffffff;
+}
+
+.career-report-button.secondary {
+    border: 1px solid #ded3f4;
+    background: #ffffff;
+    color: #573d99;
+}
+
+.career-history-list,
+.resume-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.career-history-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 18px;
+    padding: 15px 16px;
+    border: 1px solid #e9e2f4;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.career-history-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.career-history-info strong {
+    color: #30245f;
+}
+
+.career-history-info span,
+.career-history-info small {
+    color: #817991;
+    font-size: 12px;
+}
+
+.career-history-score {
+    color: #6840c8;
+    font-size: 18px;
+}
+
+.career-history-status {
+    color: #766e88;
+    font-size: 13px;
+}
+
+.career-history-status.is-error {
+    color: #a12d39;
+}
+
+.resume-history-section {
+    margin-top: 28px;
+}
+
+.resume-history-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 15px;
+}
+
+.resume-history-heading h2 {
+    margin: 0 0 6px;
+}
+
+.resume-history-heading p {
+    color: #817991;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.resume-history-count {
+    white-space: nowrap;
+    border-radius: 999px;
+    padding: 7px 10px;
+    background: #f1ebff;
+    color: #6541b6;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.resume-history-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(150px, .8fr) auto;
+    align-items: center;
+    gap: 15px;
+    padding: 16px;
+    border: 1px solid #e9e2f4;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.resume-history-file {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.resume-history-file strong {
+    overflow-wrap: anywhere;
+    color: #30245f;
+}
+
+.resume-history-file span {
+    color: #817991;
+    font-size: 12px;
+}
+
+.resume-history-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #817991;
+    font-size: 12px;
+}
+
+.resume-history-metrics strong {
+    color: #6840c8;
+    font-size: 16px;
+}
+
+.resume-history-view {
+    display: inline-block;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.resume-history-empty {
+    padding: 18px;
+    border: 1px dashed #d7cbea;
+    border-radius: 13px;
+    color: #776d8d;
+}
+
+.resume-history-empty strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #45366e;
+}
+
+.saved-report-banner {
+    margin: 0 0 14px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: #f0eaff;
+    color: #593b9e;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+/* Dark theme is applied consistently across dashboard and analyzer views. */
+html[data-theme="dark"] body.dashboard-page {
+    background: #101225;
+    color: #f1efff;
+}
+
+html[data-theme="dark"] .sidebar,
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .dashboard-card,
+html[data-theme="dark"] .interview-setup-card,
+html[data-theme="dark"] .analytics-panel,
+html[data-theme="dark"] .interview-history-section,
+html[data-theme="dark"] .profile-view-section,
+html[data-theme="dark"] .resume-tool-topbar,
+html[data-theme="dark"] .analysis-results,
+html[data-theme="dark"] .suggestions-section,
+html[data-theme="dark"] .career-stat-card,
+html[data-theme="dark"] .career-report-section,
+html[data-theme="dark"] .career-history-card,
+html[data-theme="dark"] .resume-history-card {
+    background: #191d35;
+    border-color: #303653;
+    color: #f1efff;
+}
+
+html[data-theme="dark"] .sidebar {
+    box-shadow: 4px 0 20px rgba(0, 0, 0, .18);
+}
+
+html[data-theme="dark"] .sidebar-logo h2,
+html[data-theme="dark"] .topbar h3,
+html[data-theme="dark"] .profile-info,
+html[data-theme="dark"] .dashboard-card h3,
+html[data-theme="dark"] .interview-setup-card h2,
+html[data-theme="dark"] .interview-setup-card h3,
+html[data-theme="dark"] .career-report-heading h2,
+html[data-theme="dark"] .career-report-section h3,
+html[data-theme="dark"] .career-stat-value,
+html[data-theme="dark"] .career-history-info strong,
+html[data-theme="dark"] .resume-history-file strong,
+html[data-theme="dark"] .resume-tool-actions > span {
+    color: #f1efff;
+}
+
+html[data-theme="dark"] .nav-link,
+html[data-theme="dark"] .dashboard-card p,
+html[data-theme="dark"] .interview-setup-card p,
+html[data-theme="dark"] .career-report-heading p,
+html[data-theme="dark"] .career-report-help,
+html[data-theme="dark"] .career-stat-label,
+html[data-theme="dark"] .career-history-info span,
+html[data-theme="dark"] .career-history-info small,
+html[data-theme="dark"] .resume-history-heading p,
+html[data-theme="dark"] .resume-history-file span {
+    color: #b5b3cd;
+}
+
+html[data-theme="dark"] .nav-link:hover,
+html[data-theme="dark"] .nav-link.active {
+    background: #302653;
+    color: #d4c4ff;
+}
+
+html[data-theme="dark"] .theme-toggle,
+html[data-theme="dark"] .career-report-button.secondary {
+    background: #252a46;
+    border-color: #4a416e;
+    color: #eee8ff;
+}
+
+html[data-theme="dark"] .interview-form-group input,
+html[data-theme="dark"] .interview-form-group select,
+html[data-theme="dark"] .interview-form-group textarea,
+html[data-theme="dark"] .resume-tool-topbar,
+html[data-theme="dark"] .resume-history-count {
+    background: #202640;
+    border-color: #414968;
+    color: #f1efff;
+}
+
+html[data-theme="dark"] .interview-form-group select option,
+html[data-theme="dark"] .interview-form-group select optgroup {
+    background: #202640;
+    color: #f1efff;
+}
+
+html[data-theme="dark"] .career-form-help,
+html[data-theme="dark"] .career-form-note,
+html[data-theme="dark"] .career-save-status {
+    color: #c4bfd9;
+}
+
+html[data-theme="dark"] .career-form-note,
+html[data-theme="dark"] .career-report-note {
+    background: #232943;
+    color: #c7c2dc;
+}
+
+html[data-theme="dark"] .career-report-header {
+    background: linear-gradient(120deg, #262247 0%, #302650 100%);
+    border-color: #48406c;
+}
+
+html[data-theme="dark"] .career-report-eyebrow,
+html[data-theme="dark"] .career-report-saved-tag {
+    color: #d0bcff;
+}
+
+html[data-theme="dark"] .career-report-saved-tag {
+    background: #204335;
+}
+
+html[data-theme="dark"] .career-score-ring::before {
+    background: #191d35;
+}
+
+html[data-theme="dark"] .career-score-ring strong {
+    color: #f4efff;
+}
+
+html[data-theme="dark"] .career-score-ring span {
+    color: #c2badb;
+}
+
+html[data-theme="dark"] .career-skill-chip.is-matched {
+    background: #173a31;
+    border-color: #2b6b52;
+    color: #b4efd0;
+}
+
+html[data-theme="dark"] .career-skill-chip.is-gap {
+    background: #40301f;
+    border-color: #79532d;
+    color: #ffdbad;
+}
+
+html[data-theme="dark"] .career-roadmap-step,
+html[data-theme="dark"] .career-resource-link {
+    background: #202640;
+    border-color: #414968;
+    color: #ded5ff;
+}
+
+html[data-theme="dark"] .career-roadmap-detail h4,
+html[data-theme="dark"] .career-roadmap-detail p {
+    color: #efebff;
+}
+
+html[data-theme="dark"] .career-roadmap-timing,
+html[data-theme="dark"] .career-resource-skill {
+    color: #b9a7eb;
+}
+
+html[data-theme="dark"] .career-history-score,
+html[data-theme="dark"] .resume-history-metrics strong {
+    color: #c3a9ff;
+}
+
+html[data-theme="dark"] .resume-history-count {
+    background: #302653;
+    color: #d9caff;
+}
+
+html[data-theme="dark"] .saved-report-banner {
+    background: #302653;
+    color: #ddceff;
+}
+
+html[data-theme="dark"] .resume-history-empty {
+    border-color: #4b426d;
+    color: #c5bfd8;
+}
+
+html[data-theme="dark"] .resume-history-empty strong {
+    color: #f1efff;
+}
+
+html[data-theme="dark"] .career-report-note {
+    border: 1px solid #414968;
+}
+
+@media (max-width: 760px) {
+    .career-report-header {
+        align-items: flex-start;
+        flex-direction: column-reverse;
+    }
+
+    .career-score-ring {
+        width: 112px;
+        min-width: 112px;
+        height: 112px;
+    }
+
+    .career-report-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .career-roadmap,
+    .career-resource-list {
+        grid-template-columns: 1fr;
+    }
+
+    .career-history-card {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .career-history-view {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+
+    .resume-history-card {
+        grid-template-columns: 1fr;
+        align-items: start;
+    }
+
+    .resume-tool-topbar,
+    .resume-history-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .resume-tool-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .topbar-actions {
+        gap: 8px;
+    }
+}
+
+@media print {
+    body.dashboard-page {
+        background: #ffffff !important;
+    }
+
+    .sidebar,
+    .topbar,
+    .resume-tool-topbar,
+    #skillGapForm,
+    #skillGapHistoryCard,
+    .career-report-actions,
+    .theme-toggle,
+    #aiChatPill,
+    #aiChatModal {
+        display: none !important;
+    }
+
+    .main-content {
+        width: 100% !important;
+        padding: 0 !important;
+    }
+
+    #skillGapResults,
+    .career-report,
+    .career-report-section,
+    .career-stat-card {
+        display: block !important;
+        break-inside: avoid;
+        box-shadow: none !important;
+    }
+
+    .career-report-header,
+    .career-report-section,
+    .career-stat-card {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .resume-history-section {
+        display: none !important;
+    }
+}
+
+
+.resume-job-description {
+    margin: 14px 0 18px;
+    padding: 13px 15px;
+    border: 1px solid #e7def6;
+    border-radius: 12px;
+    background: #fbfaff;
+    color: #574d73;
+}
+
+.resume-job-description summary {
+    color: #6040aa;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.resume-job-description p {
+    margin-top: 10px;
+    white-space: pre-wrap;
+    line-height: 1.6;
+}
+
+html[data-theme="dark"] .resume-job-description {
+    background: #202640;
+    border-color: #414968;
+    color: #d5cfe9;
+}
+
+html[data-theme="dark"] .resume-job-description summary {
+    color: #d8c9ff;
+}
+
+html[data-theme="dark"] .dashboard-card input,
+html[data-theme="dark"] .dashboard-card textarea,
+html[data-theme="dark"] .dashboard-card select {
+    background: #202640;
+    border-color: #414968;
+    color: #f1efff;
+}
+
+html[data-theme="dark"] .dashboard-card label {
+    color: #d8d4ea;
+}
+
+.career-skill-chip.is-current {
+    border-color: #ddd6ef;
+    background: #f5f2fb;
+    color: #51466f;
+}
+html[data-theme="dark"] .career-skill-chip.is-current {
+    border-color: #4b426d;
+    background: #252a46;
+    color: #ded7f1;
+}

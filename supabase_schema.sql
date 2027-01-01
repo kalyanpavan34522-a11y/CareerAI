@@ -112,8 +112,10 @@ CREATE TABLE IF NOT EXISTS public.resume_analyzer_history (
     quality_score INTEGER NOT NULL,
     matched_keywords_json TEXT NOT NULL DEFAULT '[]',
     missing_keywords_json TEXT NOT NULL DEFAULT '[]',
+    report_json TEXT NOT NULL DEFAULT '{}',
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
+ALTER TABLE public.resume_analyzer_history ADD COLUMN IF NOT EXISTS report_json TEXT NOT NULL DEFAULT '{}';
 
 -- ------------------------------------------------------------------------------
 -- 7. skill_gap_history
@@ -126,8 +128,10 @@ CREATE TABLE IF NOT EXISTS public.skill_gap_history (
     matched_skills_json TEXT NOT NULL DEFAULT '[]',
     missing_skills_json TEXT NOT NULL DEFAULT '[]',
     match_percentage INTEGER NOT NULL,
+    report_json TEXT NOT NULL DEFAULT '{}',
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
+ALTER TABLE public.skill_gap_history ADD COLUMN IF NOT EXISTS report_json TEXT NOT NULL DEFAULT '{}';
 
 -- ------------------------------------------------------------------------------
 -- 8. Indexes & Uniqueness Constraints

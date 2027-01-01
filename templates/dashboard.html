@@ -8,7 +8,9 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
-          <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/career_paths.js') }}" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="dashboard-page">
 
@@ -79,13 +81,16 @@
                     <h3>Student Dashboard</h3>
                 </div>
 
-                <div class="profile-info">
-                    {% if session.get('profile_picture') %}
-                        <img src="{{ session['profile_picture'] }}" alt="Profile" class="profile-avatar-img" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px;">
-                    {% else %}
-                        <span class="profile-avatar">👤</span>
-                    {% endif %}
-                    <span>{{ student_name }}</span>
+                <div class="topbar-actions">
+                    <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">🌙 Dark mode</button>
+                    <div class="profile-info">
+                        {% if session.get('profile_picture') %}
+                            <img src="{{ session['profile_picture'] }}" alt="Profile" class="profile-avatar-img" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px;">
+                        {% else %}
+                            <span class="profile-avatar">👤</span>
+                        {% endif %}
+                        <span>{{ student_name }}</span>
+                    </div>
                 </div>
             </header>
 
@@ -412,21 +417,46 @@
     <div class="interview-setup-card">
 
         <h2>Build Your Career Roadmap</h2>
-        <p>Tell us about your target job role and current skills.</p>
+        <p>Choose a career direction, your education background, or both. Your degree never limits the roles you can explore.</p>
 
         <form id="skillGapForm">
 
             <div class="interview-form-group">
-                <label for="targetRole">Target Job Role</label>
-                <select id="targetRole" required>
-                    <option value="">Choose your career</option>
-                    <option value="Python Developer">Python Developer</option>
-                    <option value="Web Developer">Web Developer</option>
-                    <option value="Data Analyst">Data Analyst</option>
-                    <option value="Java Developer">Java Developer</option>
-                    <option value="Full Stack Developer">Full Stack Developer</option>
-                    <option value="AI/ML Engineer">AI/ML Engineer</option>
+                <label for="targetRole">Target Career Role <span class="career-field-optional">Optional</span></label>
+                <select id="targetRole">
+                    <option value="">Choose a career role (or analyze by degree below)</option>
                 </select>
+                <small class="career-form-help">Includes technology, commerce, business, arts, science, education, public service and other fields.</small>
+            </div>
+
+            <div class="interview-form-group">
+                <label for="educationBackground">Degree / Education Background <span class="career-field-optional">Optional</span></label>
+                <select id="educationBackground">
+                    <option value="">Select your degree or background</option>
+                    <option value="BA">BA – Bachelor of Arts</option>
+                    <option value="BSc">BSc – Bachelor of Science</option>
+                    <option value="BCom">BCom – Bachelor of Commerce</option>
+                    <option value="BBA">BBA – Business Administration</option>
+                    <option value="BCA">BCA – Computer Applications</option>
+                    <option value="BE_BTECH">B.E. / B.Tech</option>
+                    <option value="BDES">B.Des – Design</option>
+                    <option value="BED">B.Ed – Education</option>
+                    <option value="BSW">BSW – Social Work</option>
+                    <option value="BPHARM">B.Pharm – Pharmacy</option>
+                    <option value="NURSING">BSc Nursing / Nursing</option>
+                    <option value="BHM">BHM – Hotel Management</option>
+                    <option value="LLB">LLB – Law</option>
+                    <option value="BAG">Bachelor of Agriculture</option>
+                    <option value="BARCH">B.Arch – Architecture</option>
+                    <option value="MBA">MBA – Business Administration</option>
+                    <option value="MCOM">M.Com – Commerce</option>
+                    <option value="MSC">M.Sc – Science</option>
+                    <option value="MCA">MCA – Computer Applications</option>
+                    <option value="DIPLOMA">Diploma / Polytechnic</option>
+                    <option value="PUC">PUC / Class 12</option>
+                    <option value="OTHER">Other / Not listed</option>
+                </select>
+                <small class="career-form-help" id="degreeCareerSuggestions">Choose a degree to see common career directions. You can still select any role from the full catalogue.</small>
             </div>
 
             <div class="interview-form-group">
@@ -434,14 +464,17 @@
                 <textarea
                     id="currentSkills"
                     rows="5"
-                    placeholder="Example: Python, HTML, CSS, SQL..."
+                    placeholder="Example: communication, Excel, writing, Python, teamwork..."
                     required
                 ></textarea>
+                <small class="career-form-help">Separate skills with commas. Include practical, academic, communication and digital skills.</small>
             </div>
 
+            <p class="career-form-note">Select at least a career role or an education background to generate a useful comparison.</p>
             <button type="submit" class="interview-start-btn">
                 Analyze My Skills →
             </button>
+            <p id="skillGapSaveStatus" class="career-save-status" role="status" aria-live="polite"></p>
 
         </form>
     </div>
@@ -1333,66 +1366,24 @@ async function loadInterviewAnalytics() {
 }
 
 function showSkillGap() {
-
-    const mainContent = document.querySelector(".main-content");
-
-    // Hide all dashboard sections
-    mainContent.querySelectorAll(":scope > *").forEach(element => {
-        if (
-            !element.classList.contains("topbar") &&
-            element.id !== "skillGapView"
-        ) {
+    const main = document.querySelector(".main-content");
+    Array.from(main.children).forEach(element => {
+        if (!element.classList.contains("topbar") && element.id !== "skillGapView") {
             element.style.display = "none";
         }
     });
-
-    // Hide interview section
-    document.getElementById("interviewView").style.display = "none";
-
-    // Show Skill Gap Analyzer
     document.getElementById("skillGapView").style.display = "block";
-    loadSkillGapHistory();
-}
-
-async function loadSkillGapHistory() {
-    const box = document.getElementById("skillGapHistoryList");
-    if (!box) return;
-    try {
-        const res = await fetch("/api/skill-gap");
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-            box.innerHTML = "<p>Could not load saved history.</p>";
-            return;
-        }
-        if (!data.history || !data.history.length) {
-            box.innerHTML = "<p>No saved skill gap analyses yet.</p>";
-            return;
-        }
-        const ul = document.createElement("ul");
-        data.history.forEach(item => {
-            const li = document.createElement("li");
-            li.style.marginBottom = "8px";
-            li.textContent = `${item.target_role} — ${item.match_percentage}% match (Missing: ${(item.missing_skills || []).join(", ") || "None"})`;
-            ul.appendChild(li);
-        });
-        box.replaceChildren(ul);
-    } catch (e) {
-        box.innerHTML = "<p>Could not load saved history.</p>";
-    }
+    if (window.CareerPaths) window.CareerPaths.loadSkillGapHistory();
+    window.scrollTo(0, 0);
 }
 
 function showProfile() {
-    const mainContent = document.querySelector(".main-content");
-
-    mainContent.querySelectorAll(":scope > *").forEach(element => {
-        if (
-            !element.classList.contains("topbar") &&
-            element.id !== "profileView"
-        ) {
+    const main = document.querySelector(".main-content");
+    Array.from(main.children).forEach(element => {
+        if (!element.classList.contains("topbar") && element.id !== "profileView") {
             element.style.display = "none";
         }
     });
-
     document.getElementById("profileView").style.display = "block";
     window.scrollTo(0, 0);
 }
@@ -1402,250 +1393,6 @@ window.addEventListener("DOMContentLoaded", function() {
         showProfile();
     }
 });
-document.getElementById("skillGapForm").addEventListener("submit", function(event) {
-
-    event.preventDefault();
-
-    const role = document.getElementById("targetRole").value;
-    const skillsInput = document.getElementById("currentSkills").value;
-
-    const userSkills = skillsInput
-        .toLowerCase()
-        .split(",")
-        .map(skill => skill.trim())
-        .filter(Boolean);
-
-    const requiredSkills = {
-
-        "Python Developer": [
-            "python", "oops", "sql", "git", "flask", "api"
-        ],
-
-        "Web Developer": [
-            "html", "css", "javascript", "react", "git", "api"
-        ],
-
-        "Data Analyst": [
-            "python", "sql", "excel", "statistics", "power bi", "data visualization"
-        ],
-
-        "Java Developer": [
-            "java", "oops", "sql", "spring boot", "git", "api"
-        ],
-
-        "Full Stack Developer": [
-            "html", "css", "javascript", "react", "python", "sql", "git"
-        ],
-
-        "AI/ML Engineer": [
-            "python", "machine learning", "statistics", "numpy", "pandas", "tensorflow"
-        ]
-
-    };
-
-    const required = requiredSkills[role];
-
-    const matched = required.filter(skill =>
-        userSkills.includes(skill)
-    );
-
-    const missing = required.filter(skill =>
-        !userSkills.includes(skill)
-    );
-
-    const percentage = Math.round(
-        (matched.length / required.length) * 100
-    );
-
-    const results = document.getElementById("skillGapResults");
-    const content = document.getElementById("skillGapContent");
-
-    results.style.display = "block";
-
-    content.replaceChildren();
-
-    const createHeading = text => {
-        const heading = document.createElement("h3");
-        heading.textContent = text;
-        return heading;
-    };
-
-    const createList = items => {
-        const list = document.createElement("ul");
-
-        items.forEach(item => {
-            const li = document.createElement("li");
-            li.textContent = item;
-            list.appendChild(li);
-        });
-
-        return list;
-    };
-
-    const score = document.createElement("h2");
-    score.textContent = percentage + "% Skill Match";
-
-    const description = document.createElement("p");
-    description.textContent =
-        "Your current skill coverage for " + role + ".";
-
-    content.append(score, description);
-
-    content.appendChild(createHeading("Your Existing Skills"));
-
-    content.appendChild(
-        createList(matched.length ? matched : ["No matching skills yet"])
-    );
-
-    content.appendChild(createHeading("Skills to Develop"));
-
-    content.appendChild(
-        createList(missing.length ? missing : ["Great! You have covered all listed skills."])
-    );
-
-    content.appendChild(createHeading("Your Learning Roadmap"));
-
-    content.appendChild(
-        createList(missing.length
-            ? missing.map((skill, index) =>
-                "Priority " + (index + 1) + ": Learn " + skill
-            )
-            : ["Explore advanced projects and practical experience."]
-        )
-    );
-
-    // Learning resources for missing skills
-    const learningResources = {
-        "oops": {
-            name: "Python Classes and OOP",
-            url: "https://docs.python.org/3/tutorial/classes.html"
-        },
-        "git": {
-            name: "Git Beginner Tutorial",
-            url: "https://git-scm.com/book/en/v2"
-        },
-        "flask": {
-            name: "Flask Official Tutorial",
-            url: "https://flask.palletsprojects.com/en/stable/tutorial/"
-        },
-        "api": {
-            name: "Web APIs Guide",
-            url: "https://developer.mozilla.org/en-US/docs/Web/API"
-        },
-        "python": {
-            name: "Python Tutorial",
-            url: "https://docs.python.org/3/tutorial/"
-        },
-        "html": {
-            name: "HTML Tutorial",
-            url: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content"
-        },
-        "css": {
-            name: "CSS Tutorial",
-            url: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics"
-        },
-        "javascript": {
-            name: "JavaScript Guide",
-            url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide"
-        },
-        "react": {
-            name: "React Learn",
-            url: "https://react.dev/learn"
-        },
-        "sql": {
-            name: "SQL Tutorial",
-            url: "https://www.w3schools.com/sql/"
-        },
-        "java": {
-            name: "Java Tutorials",
-            url: "https://dev.java/learn/"
-        },
-        "spring boot": {
-            name: "Spring Boot Guides",
-            url: "https://spring.io/guides"
-        },
-        "excel": {
-            name: "Excel Training",
-            url: "https://support.microsoft.com/excel"
-        },
-        "statistics": {
-            name: "Statistics Lessons",
-            url: "https://www.khanacademy.org/math/statistics-probability"
-        },
-        "power bi": {
-            name: "Power BI Learning",
-            url: "https://learn.microsoft.com/en-us/training/powerplatform/power-bi"
-        },
-        "data visualization": {
-            name: "Data Visualization Guide",
-            url: "https://www.tableau.com/learn/articles/data-visualization"
-        },
-        "machine learning": {
-            name: "Machine Learning Crash Course",
-            url: "https://developers.google.com/machine-learning/crash-course"
-        },
-        "numpy": {
-            name: "NumPy Beginner Guide",
-            url: "https://numpy.org/learn/"
-        },
-        "pandas": {
-            name: "Pandas Getting Started",
-            url: "https://pandas.pydata.org/docs/getting_started/"
-        },
-        "tensorflow": {
-            name: "TensorFlow Tutorials",
-            url: "https://www.tensorflow.org/tutorials"
-        }
-    };
-
-    // Create learning resources section
-    const resourceHeading = document.createElement("h3");
-    resourceHeading.textContent = "Recommended Learning Resources 📚";
-    content.appendChild(resourceHeading);
-
-    const resourceList = document.createElement("ul");
-
-    missing.forEach(skill => {
-
-        const resource = learningResources[skill];
-
-        if (resource) {
-            const item = document.createElement("li");
-            const link = document.createElement("a");
-
-            link.href = resource.url;
-            link.textContent = "Learn " + skill + " – " + resource.name;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-
-            item.appendChild(link);
-            resourceList.appendChild(item);
-        }
-    });
-
-    if (resourceList.children.length > 0) {
-        content.appendChild(resourceList);
-    }
-
-    results.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-    });
-
-    fetch("/api/skill-gap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            target_role: role,
-            current_skills: userSkills,
-            matched_skills: matched,
-            missing_skills: missing,
-            match_percentage: percentage
-        })
-    }).then(() => loadSkillGapHistory()).catch(() => {});
-
-});
-
 </script>
 
 <!-- ================= ChatGPT Career Coach Widget ================= -->

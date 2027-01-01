@@ -246,6 +246,7 @@ def init_db():
             quality_score INTEGER NOT NULL,
             matched_keywords_json TEXT NOT NULL DEFAULT '[]',
             missing_keywords_json TEXT NOT NULL DEFAULT '[]',
+            report_json TEXT NOT NULL DEFAULT '{}',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
         )
@@ -260,10 +261,17 @@ def init_db():
             matched_skills_json TEXT NOT NULL DEFAULT '[]',
             missing_skills_json TEXT NOT NULL DEFAULT '[]',
             match_percentage INTEGER NOT NULL,
+            report_json TEXT NOT NULL DEFAULT '{}',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
         )
     """)
+
+    # Additive migration for databases created before report snapshots were introduced.
+    for table_name in ("resume_analyzer_history", "skill_gap_history"):
+        history_columns = [row[1] for row in conn.execute("PRAGMA table_info(" + table_name + ")").fetchall()]
+        if "report_json" not in history_columns:
+            conn.execute("ALTER TABLE " + table_name + " ADD COLUMN report_json TEXT NOT NULL DEFAULT '{}'")
 
     conn.execute("CREATE INDEX IF NOT EXISTS idx_resumes_student ON resumes(student_id)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_resume_files_student ON resume_files(student_id)")
@@ -1143,19 +1151,30 @@ def delete_resume_file(file_id, student_id):
 
 # ----------------- Resume Analyzer & Skill Gap History -----------------
 
-def save_resume_analysis(student_id, filename, match_score, quality_score, matched_keywords, missing_keywords):
+def _decode_report_json(value):
+    try:
+        decoded = json.loads(value or "{}")
+        return decoded if isinstance(decoded, dict) else {}
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return {}
+
+
+def save_resume_analysis(student_id, filename, match_score, quality_score, matched_keywords, missing_keywords, report_data=None):
     matched_json = json.dumps(list(matched_keywords or []))
     missing_json = json.dumps(list(missing_keywords or []))
+    report_json = json.dumps(report_data or {}, ensure_ascii=False)
     if is_supabase_enabled():
         client = get_supabase_client()
-        res = client.table("resume_analyzer_history").insert({
+        values = {
             "student_id": student_id,
             "filename": (filename or "resume.pdf")[:200],
             "match_score": int(match_score),
             "quality_score": int(quality_score),
             "matched_keywords_json": matched_json,
             "missing_keywords_json": missing_json,
-        }).execute()
+            "report_json": report_json,
+        }
+        res = client.table("resume_analyzer_history").insert(values).execute()
         return res.data[0] if res.data else None
 
     conn = _get_sqlite_conn()
@@ -1163,11 +1182,11 @@ def save_resume_analysis(student_id, filename, match_score, quality_score, match
         cur = conn.execute(
             """
             INSERT INTO resume_analyzer_history (
-                student_id, filename, match_score, quality_score, matched_keywords_json, missing_keywords_json
+                student_id, filename, match_score, quality_score, matched_keywords_json, missing_keywords_json, report_json
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (student_id, (filename or "resume.pdf")[:200], int(match_score), int(quality_score), matched_json, missing_json),
+            (student_id, (filename or "resume.pdf")[:200], int(match_score), int(quality_score), matched_json, missing_json, report_json),
         )
         conn.commit()
         row = conn.execute("SELECT * FROM resume_analyzer_history WHERE id = ?", (cur.lastrowid,)).fetchone()
@@ -1209,25 +1228,59 @@ def get_resume_analysis_history(student_id, limit=20):
             "quality_score": r.get("quality_score"),
             "matched_keywords": json.loads(r.get("matched_keywords_json") or "[]"),
             "missing_keywords": json.loads(r.get("missing_keywords_json") or "[]"),
+            "report_data": _decode_report_json(r.get("report_json")),
             "created_at": r.get("created_at"),
         })
     return out
 
 
-def save_skill_gap_analysis(student_id, target_role, current_skills, matched_skills, missing_skills, match_percentage):
+def get_resume_analysis_record(student_id, analysis_id):
+    if not student_id:
+        return None
+    if is_supabase_enabled():
+        client = get_supabase_client()
+        res = (
+            client.table("resume_analyzer_history")
+            .select("*")
+            .eq("student_id", student_id)
+            .eq("id", analysis_id)
+            .limit(1)
+            .execute()
+        )
+        row = res.data[0] if res.data else None
+    else:
+        conn = _get_sqlite_conn()
+        row_obj = conn.execute(
+            "SELECT * FROM resume_analyzer_history WHERE student_id = ? AND id = ? LIMIT 1",
+            (student_id, analysis_id),
+        ).fetchone()
+        conn.close()
+        row = dict(row_obj) if row_obj else None
+    if not row:
+        return None
+    row["matched_keywords"] = json.loads(row.get("matched_keywords_json") or "[]")
+    row["missing_keywords"] = json.loads(row.get("missing_keywords_json") or "[]")
+    row["report_data"] = _decode_report_json(row.get("report_json"))
+    return row
+
+
+def save_skill_gap_analysis(student_id, target_role, current_skills, matched_skills, missing_skills, match_percentage, report_data=None):
     cur_json = json.dumps(list(current_skills or []))
     mat_json = json.dumps(list(matched_skills or []))
     mis_json = json.dumps(list(missing_skills or []))
+    report_json = json.dumps(report_data or {}, ensure_ascii=False)
     if is_supabase_enabled():
         client = get_supabase_client()
-        res = client.table("skill_gap_history").insert({
+        values = {
             "student_id": student_id,
-            "target_role": (target_role or "")[:120],
+            "target_role": (target_role or "")[:200],
             "current_skills_json": cur_json,
             "matched_skills_json": mat_json,
             "missing_skills_json": mis_json,
             "match_percentage": int(match_percentage),
-        }).execute()
+            "report_json": report_json,
+        }
+        res = client.table("skill_gap_history").insert(values).execute()
         return res.data[0] if res.data else None
 
     conn = _get_sqlite_conn()
@@ -1235,17 +1288,48 @@ def save_skill_gap_analysis(student_id, target_role, current_skills, matched_ski
         cur = conn.execute(
             """
             INSERT INTO skill_gap_history (
-                student_id, target_role, current_skills_json, matched_skills_json, missing_skills_json, match_percentage
+                student_id, target_role, current_skills_json, matched_skills_json, missing_skills_json, match_percentage, report_json
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (student_id, (target_role or "")[:120], cur_json, mat_json, mis_json, int(match_percentage)),
+            (student_id, (target_role or "")[:200], cur_json, mat_json, mis_json, int(match_percentage), report_json),
         )
         conn.commit()
         row = conn.execute("SELECT * FROM skill_gap_history WHERE id = ?", (cur.lastrowid,)).fetchone()
         return dict(row) if row else None
     finally:
         conn.close()
+
+
+def get_skill_gap_record(student_id, record_id):
+    if not student_id:
+        return None
+    if is_supabase_enabled():
+        client = get_supabase_client()
+        res = (
+            client.table("skill_gap_history")
+            .select("*")
+            .eq("student_id", student_id)
+            .eq("id", record_id)
+            .limit(1)
+            .execute()
+        )
+        row = res.data[0] if res.data else None
+    else:
+        conn = _get_sqlite_conn()
+        row_obj = conn.execute(
+            "SELECT * FROM skill_gap_history WHERE student_id = ? AND id = ? LIMIT 1",
+            (student_id, record_id),
+        ).fetchone()
+        conn.close()
+        row = dict(row_obj) if row_obj else None
+    if not row:
+        return None
+    row["current_skills"] = json.loads(row.get("current_skills_json") or "[]")
+    row["matched_skills"] = json.loads(row.get("matched_skills_json") or "[]")
+    row["missing_skills"] = json.loads(row.get("missing_skills_json") or "[]")
+    row["report_data"] = _decode_report_json(row.get("report_json"))
+    return row
 
 
 def get_skill_gap_history(student_id, limit=20):
@@ -1281,6 +1365,7 @@ def get_skill_gap_history(student_id, limit=20):
             "matched_skills": json.loads(r.get("matched_skills_json") or "[]"),
             "missing_skills": json.loads(r.get("missing_skills_json") or "[]"),
             "match_percentage": r.get("match_percentage"),
+            "report_data": _decode_report_json(r.get("report_json")),
             "created_at": r.get("created_at"),
         })
     return out

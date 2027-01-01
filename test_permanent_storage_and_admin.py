@@ -287,9 +287,29 @@ class TestPermanentStorageAndAdmin(unittest.TestCase):
                 "matched_skills": ["python", "sql"],
                 "missing_skills": ["oops", "git", "flask", "api"],
                 "match_percentage": 33,
+                "report_data": {
+                    "analysis_title": "Python Developer",
+                    "analysis_basis": "Target-role analysis",
+                    "degree_label": "Bachelor of Computer Applications (BCA)",
+                    "degree_key": "BCA",
+                    "required_skills": ["python", "sql", "git", "api"],
+                    "phases": [{"title": "Build foundations", "skills": ["git", "api"]}],
+                    "resources": [],
+                },
             },
         )
         self.assertEqual(sg_post.status_code, 201)
+        skill_record_id = sg_post.get_json()["record"]["id"]
+        sg_detail = self.client.get(f"/api/skill-gap/{skill_record_id}")
+        self.assertEqual(sg_detail.status_code, 200)
+        self.assertEqual(
+            sg_detail.get_json()["record"]["report_data"]["degree_label"],
+            "Bachelor of Computer Applications (BCA)",
+        )
+        self.assertIn(
+            b'"required_skills"',
+            self.client.get("/api/skill-gap").data,
+        )
 
         # Save Resume Analyzer History
         ra_post = self.client.post(
@@ -329,6 +349,19 @@ class TestPermanentStorageAndAdmin(unittest.TestCase):
         ra_get = self.client.get("/resume-analyzer")
         self.assertEqual(ra_get.status_code, 200)
         self.assertIn(b"my_cv.pdf", ra_get.data)
+        self.assertIn(b"View report", ra_get.data)
+
+        resume_history = db.get_resume_analysis_history(u["id"])
+        self.assertEqual(len(resume_history), 1)
+        self.assertEqual(
+            resume_history[0]["report_data"]["job_description"],
+            "Looking for Python Flask SQL engineer",
+        )
+        resume_detail = self.client.get(
+            f"/resume-analyzer/history/{resume_history[0]['id']}"
+        )
+        self.assertEqual(resume_detail.status_code, 200)
+        self.assertIn(b"Viewing saved analysis", resume_detail.data)
 
     # 4. Pagination Beyond 1,000 Students (both SQLite & Mocked Supabase >1000 rows)
     def test_04_pagination_beyond_1000_students(self):
