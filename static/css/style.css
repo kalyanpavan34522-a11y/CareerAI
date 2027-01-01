@@ -3904,3 +3904,47 @@ html[data-theme="dark"] .career-report-note {
         display: none !important;
     }
 }
+
+
+.resume-job-description {
+    margin: 14px 0 18px;
+    padding: 13px 15px;
+    border: 1px solid #e7def6;
+    border-radius: 12px;
+    background: #fbfaff;
+    color: #574d73;
+}
+
+.resume-job-description summary {
+    color: #6040aa;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.resume-job-description p {
+    margin-top: 10px;
+    white-space: pre-wrap;
+    line-height: 1.6;
+}
+
+html[data-theme="dark"] .resume-job-description {
+    background: #202640;
+    border-color: #414968;
+    color: #d5cfe9;
+}
+
+html[data-theme="dark"] .resume-job-description summary {
+    color: #d8c9ff;
+}
+
+html[data-theme="dark"] .dashboard-card input,
+html[data-theme="dark"] .dashboard-card textarea,
+html[data-theme="dark"] .dashboard-card select {
+    background: #202640;
+    border-color: #414968;
+    color: #f1efff;
+}
+
+html[data-theme="dark"] .dashboard-card label {
+    color: #d8d4ea;
+}
