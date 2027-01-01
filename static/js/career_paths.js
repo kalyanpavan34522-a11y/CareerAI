@@ -30,7 +30,10 @@
             { name: "Sales Executive", description: "Understand customer needs and explain suitable products or services.", skills: ["Communication", "Product knowledge", "Customer relationship management", "Negotiation", "Presentation", "Lead tracking", "Listening"] },
             { name: "Entrepreneur / Business Owner", description: "Explore, plan and develop a small business or venture.", skills: ["Business planning", "Market research", "Financial literacy", "Marketing", "Customer discovery", "Communication", "Problem solving"] },
             { name: "Market Research Analyst", description: "Collect and interpret information about customers and markets.", skills: ["Research methods", "Survey design", "Excel", "Statistics", "Data interpretation", "Report writing", "Presentation"] },
-            { name: "Product Associate", description: "Support product research, prioritization and cross-team delivery.", skills: ["User research", "Product documentation", "Data analysis", "Communication", "Problem solving", "Prioritization", "Agile basics"] }
+            { name: "Product Associate", description: "Support product research, prioritization and cross-team delivery.", skills: ["User research", "Product documentation", "Data analysis", "Communication", "Problem solving", "Prioritization", "Agile basics"] },
+            { name: "Customer Support Representative", description: "Help customers resolve product and service questions.", skills: ["Customer service", "Active listening", "Communication", "Problem solving", "Product knowledge", "Documentation", "Ticket management"] },
+            { name: "Supply Chain Assistant", description: "Support the movement, tracking and coordination of goods.", skills: ["Inventory tracking", "Excel", "Logistics fundamentals", "Documentation", "Planning", "Communication", "Problem solving"] },
+            { name: "Procurement Assistant", description: "Support purchasing records, supplier communication and comparisons.", skills: ["Vendor coordination", "Excel", "Purchase documentation", "Negotiation", "Attention to detail", "Communication", "Record keeping"] }
         ]},
         { label: "Commerce, Finance & Banking", roles: [
             { name: "Accountant", description: "Maintain financial records and support accurate reporting.", skills: ["Accounting principles", "Bookkeeping", "Excel", "Reconciliation", "Tax basics", "Attention to detail", "Financial reporting"] },
@@ -85,6 +88,11 @@
         "BHM": { label: "Bachelor of Hotel Management (BHM)", skills: ["Customer service", "Communication", "Service coordination", "Professional etiquette", "Teamwork", "Time management", "Problem solving"], suggestions: ["Hospitality Operations Associate", "Travel Consultant", "Event Coordinator", "Sales Executive"] },
         "LLB": { label: "Bachelor of Laws (LLB)", skills: ["Legal research", "Reading comprehension", "Writing", "Critical thinking", "Document drafting", "Communication", "Professional ethics"], suggestions: ["Legal Assistant", "Journalist", "Public Relations Executive", "Civil Services Aspirant"] },
         "BAG": { label: "Bachelor of Agriculture", skills: ["Agriculture fundamentals", "Field data collection", "Scientific reasoning", "Communication", "Observation", "Research methods", "Record keeping"], suggestions: ["Agriculture Extension Assistant", "Research Assistant", "Food Quality Assistant"] },
+        "MBA": { label: "Master of Business Administration (MBA)", skills: ["Strategic planning", "Business communication", "Financial literacy", "Marketing fundamentals", "Data analysis", "Leadership", "Project planning"], suggestions: ["Business Analyst", "Product Associate", "Marketing Executive", "Human Resources Executive", "Operations Executive", "Project Coordinator"] },
+        "MCOM": { label: "Master of Commerce (M.Com)", skills: ["Accounting principles", "Financial analysis", "Tax fundamentals", "Excel", "Financial reporting", "Research methods", "Audit procedures"], suggestions: ["Accountant", "Audit Associate", "Financial Analyst", "Tax Assistant", "Banking Associate"] },
+        "MSC": { label: "Master of Science (M.Sc)", skills: ["Scientific reasoning", "Research methods", "Statistics", "Data analysis", "Technical writing", "Laboratory safety", "Project work"], suggestions: ["Research Assistant", "Data Analyst", "Laboratory Assistant", "Clinical Research Coordinator"] },
+        "MCA": { label: "Master of Computer Applications (MCA)", skills: ["Programming fundamentals", "Data structures", "SQL", "Software engineering", "Web fundamentals", "API integration", "Git"], suggestions: ["Software Developer", "Web Developer", "Back-End Developer", "Data Analyst", "Software QA Tester"] },
+        "BARCH": { label: "Bachelor of Architecture (B.Arch)", skills: ["Visual design", "Spatial planning", "CAD tools", "Technical drawing", "Project documentation", "Presentation", "Problem solving"], suggestions: ["Graphic Designer", "UI / UX Designer", "Project Coordinator", "Product Associate"] },
         "DIPLOMA": { label: "Diploma / Polytechnic", skills: ["Technical fundamentals", "Practical problem solving", "Documentation", "Communication", "Digital literacy", "Teamwork", "Safety awareness"], suggestions: ["IT Support Specialist", "Laboratory Assistant", "Operations Executive", "Quality Assistant", "Project Coordinator"] },
         "PUC": { label: "PUC / Class 12 / Higher Secondary", skills: ["Communication", "Digital literacy", "Basic numeracy", "Research", "Time management", "Teamwork", "Problem solving"], suggestions: ["Sales Executive", "Customer Support", "Event Coordinator", "Travel Consultant", "Academic Tutor"] },
         "OTHER": { label: "Other / Not listed", skills: ["Communication", "Digital literacy", "Problem solving", "Research", "Time management", "Teamwork", "Presentation"], suggestions: ["Business Analyst", "Content Writer", "Sales Executive", "Project Coordinator", "Customer Support"] }
@@ -134,7 +142,12 @@
         "crm": "customer relationship management", "public speaking": "presentation",
         "communication skills": "communication", "critical thinking skills": "critical thinking",
         "data analytics": "data analysis", "data visualisation": "data visualization",
-        "ms office": "digital literacy", "microsoft office": "digital literacy"
+        "ms office": "digital literacy", "microsoft office": "digital literacy",
+        "research": "research methods", "team work": "teamwork", "powerpoint": "presentation",
+        "microsoft powerpoint": "presentation", "excel formulas": "excel", "ms excel": "excel",
+        "data entry": "data accuracy", "basic accounting": "accounting principles",
+        "social media management": "social media", "market research": "market research",
+        "problem solving skills": "problem solving"
     };
 
     const normalize = (value) => {
