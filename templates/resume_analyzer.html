@@ -7,11 +7,19 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
 </head>
 
 <body class="dashboard-page">
 
     <main class="main-content">
+        <header class="resume-tool-topbar">
+            <a href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+            <div class="resume-tool-actions">
+                <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">🌙 Dark mode</button>
+                <span>{{ student_name }}</span>
+            </div>
+        </header>
 
         <section class="features-section">
             <div class="features-heading">
